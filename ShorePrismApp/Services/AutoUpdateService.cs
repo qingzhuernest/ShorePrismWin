@@ -117,9 +117,19 @@ public static class AutoUpdateService
         var htmlUrl = root.TryGetProperty("html_url", out var hEl) ? (hEl.GetString() ?? "") : $"https://github.com/{repo}/releases";
         var body = root.TryGetProperty("body", out var bEl) ? (bEl.GetString() ?? "") : "";
 
-        bool isArm64 = RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
-        string preferredSetup = isArm64 ? "ShorePrism-Setup-arm64.exe" : "ShorePrism-Setup-x64.exe";
-        string fallbackZip = isArm64 ? "ShorePrism-win-arm64-portable.zip" : "ShorePrism-win-x64-portable.zip";
+        var arch = RuntimeInformation.ProcessArchitecture;
+        string preferredSetup = arch switch
+        {
+            Architecture.Arm64 => "ShorePrism-Setup-arm64.exe",
+            Architecture.X86 => "ShorePrism-Setup-x86.exe",
+            _ => "ShorePrism-Setup-x64.exe"
+        };
+        string fallbackZip = arch switch
+        {
+            Architecture.Arm64 => "ShorePrism-win-arm64-portable.zip",
+            Architecture.X86 => "ShorePrism-win-x86-portable.zip",
+            _ => "ShorePrism-win-x64-portable.zip"
+        };
 
         string chosenAsset = "";
         string downloadUrl = "";

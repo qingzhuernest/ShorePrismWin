@@ -7,7 +7,7 @@ ShorePrism 是一款面向 Windows 11 的本地全格式文件查看与离线工
 ## 1. 安装位置与打开文件的五种方式
 
 ### 标准安装位置与自动更新
-- **双击直接安装**：直接双击 `ShorePrism-Setup-x64.exe`（常规 Intel / AMD 电脑）或 `ShorePrism-Setup-arm64.exe`（骁龙 ARM64 电脑），即可安装至系统程序目录（默认 `%LOCALAPPDATA%\Programs\ShorePrism`），并一键创建桌面图标、开始菜单快捷方式、`Win+R`（输入 `shoreprism`）、资源管理器右键菜单「用 ShorePrism 打开」，以及注册到 Windows「设置 → 应用 → 已安装的应用」（随时可在系统设置中一键卸载）。
+- **双击直接安装**：直接双击 `ShorePrism-Setup-x64.exe`（常规 64 位 Intel / AMD 电脑）、`ShorePrism-Setup-x86.exe`（32 位 Windows 电脑）或 `ShorePrism-Setup-arm64.exe`（骁龙 ARM64 电脑），即可安装至系统程序目录（默认 `%LOCALAPPDATA%\Programs\ShorePrism`），并一键创建桌面图标、开始菜单快捷方式、`Win+R`（输入 `shoreprism`）、资源管理器右键菜单「用 ShorePrism 打开」，以及注册到 Windows「设置 → 应用 → 已安装的应用」（随时可在系统设置中一键卸载）。
 - **应用内自动更新**：支持启动时静默检查 GitHub Releases 新版本（可在「设置 → 版本与自动更新」中开关或手动点击「检查更新」）。发现更新后自动下载对应架构的精简安装器，强制校验 `SHA-256` 完整性后静默原地升级并重启。
 
 1. **文件 / 文件夹选择**：点击首页或命令栏「打开」（`Ctrl+O` 打开文件，`Ctrl+Shift+O` 打开文件夹）。

@@ -21,12 +21,11 @@ public enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 
 /// Bilingual localization helper (auto-follows Windows system language by default, with live override).
 public enum L10n {
-    private static let lock = NSLock()
-    private static var _overrideLanguage: AppLanguage = .system
+    nonisolated(unsafe) private static var _overrideLanguage: AppLanguage = .system
 
     public static var currentLanguage: AppLanguage {
-        get { lock.withLock { _overrideLanguage } }
-        set { lock.withLock { _overrideLanguage = newValue } }
+        get { _overrideLanguage }
+        set { _overrideLanguage = newValue }
     }
 
     public static var isChinese: Bool {

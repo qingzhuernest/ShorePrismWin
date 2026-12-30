@@ -1,5 +1,8 @@
 import Foundation
 
+@inline(__always)
+private func ensureRuntimeReady() {}
+
 // MARK: - JSON Serialization Helpers for C# P/Invoke Interop
 
 private struct ErrorEnvelope: Codable {
@@ -64,11 +67,21 @@ public func mv_free_string(_ ptr: UnsafeMutablePointer<CChar>?) {
 
 @_cdecl("mv_core_version")
 public func mv_core_version() -> UnsafeMutablePointer<CChar> {
-    allocCString("ShorePrism SwiftCore 2.3.0-win-arm64")
+    ensureRuntimeReady()
+    #if arch(arm64)
+    return allocCString("ShorePrism SwiftCore 2.4.1-win-arm64")
+    #elseif arch(x86_64)
+    return allocCString("ShorePrism SwiftCore 2.4.1-win-x64")
+    #elseif arch(i386)
+    return allocCString("ShorePrism SwiftCore 2.4.1-win-x86")
+    #else
+    return allocCString("ShorePrism SwiftCore 2.4.1-win")
+    #endif
 }
 
 @_cdecl("mv_set_language")
 public func mv_set_language(_ code: UnsafePointer<CChar>?) {
+    ensureRuntimeReady()
     guard let code else { return }
     let raw = String(cString: code)
     switch raw.lowercased() {
@@ -80,6 +93,7 @@ public func mv_set_language(_ code: UnsafePointer<CChar>?) {
 
 @_cdecl("mv_inspect_file")
 public func mv_inspect_file(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    ensureRuntimeReady()
     guard let pathPtr else { return errorCString("Null path") }
     let path = String(cString: pathPtr)
     let result = FileSniffer.inspect(url: urlFromNativePath(path))
@@ -88,6 +102,7 @@ public func mv_inspect_file(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutablePo
 
 @_cdecl("mv_hex_rows")
 public func mv_hex_rows(_ pathPtr: UnsafePointer<CChar>?, _ startRow: Int64, _ rowCount: Int32) -> UnsafeMutablePointer<CChar> {
+    ensureRuntimeReady()
     guard let pathPtr else { return errorCString("Null path") }
     let path = String(cString: pathPtr)
     do {
@@ -107,6 +122,7 @@ public func mv_hex_rows(_ pathPtr: UnsafePointer<CChar>?, _ startRow: Int64, _ r
 
 @_cdecl("mv_hex_search")
 public func mv_hex_search(_ pathPtr: UnsafePointer<CChar>?, _ queryPtr: UnsafePointer<CChar>?, _ startOffset: Int64) -> UnsafeMutablePointer<CChar> {
+    ensureRuntimeReady()
     guard let pathPtr, let queryPtr else { return errorCString("Null argument") }
     do {
         let mapped = try MappedFile(url: urlFromNativePath(String(cString: pathPtr)))
@@ -121,6 +137,7 @@ public func mv_hex_search(_ pathPtr: UnsafePointer<CChar>?, _ queryPtr: UnsafePo
 
 @_cdecl("mv_hex_strings")
 public func mv_hex_strings(_ pathPtr: UnsafePointer<CChar>?, _ minLength: Int32, _ maxResults: Int32) -> UnsafeMutablePointer<CChar> {
+    ensureRuntimeReady()
     guard let pathPtr else { return errorCString("Null path") }
     do {
         let mapped = try MappedFile(url: urlFromNativePath(String(cString: pathPtr)))
@@ -133,6 +150,7 @@ public func mv_hex_strings(_ pathPtr: UnsafePointer<CChar>?, _ minLength: Int32,
 
 @_cdecl("mv_binary_analyze")
 public func mv_binary_analyze(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    ensureRuntimeReady()
     guard let pathPtr else { return errorCString("Null path") }
     do {
         let mapped = try MappedFile(url: urlFromNativePath(String(cString: pathPtr)))
@@ -151,6 +169,7 @@ public func mv_binary_disasm(
     _ archPtr: UnsafePointer<CChar>?,
     _ maxInstructions: Int32
 ) -> UnsafeMutablePointer<CChar> {
+    ensureRuntimeReady()
     guard let pathPtr else { return errorCString("Null path") }
     let archRaw = archPtr.map { String(cString: $0).lowercased() } ?? "arm64"
     let arch: DisassemblyArch = (archRaw == "x86_64" || archRaw == "x64") ? .x86_64 : .arm64
@@ -171,6 +190,7 @@ public func mv_binary_disasm(
 
 @_cdecl("mv_binary_data_inspector")
 public func mv_binary_data_inspector(_ pathPtr: UnsafePointer<CChar>?, _ offset: Int64) -> UnsafeMutablePointer<CChar> {
+    ensureRuntimeReady()
     guard let pathPtr else { return errorCString("Null path") }
     do {
         let mapped = try MappedFile(url: urlFromNativePath(String(cString: pathPtr)))
@@ -185,6 +205,7 @@ public func mv_binary_data_inspector(_ pathPtr: UnsafePointer<CChar>?, _ offset:
 
 @_cdecl("mv_archive_list")
 public func mv_archive_list(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    ensureRuntimeReady()
     guard let pathPtr else { return errorCString("Null path") }
     do {
         let listing = try ArchiveInspector.list(url: urlFromNativePath(String(cString: pathPtr)))
@@ -196,6 +217,7 @@ public func mv_archive_list(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutablePo
 
 @_cdecl("mv_archive_extract_to_temp")
 public func mv_archive_extract_to_temp(_ archivePathPtr: UnsafePointer<CChar>?, _ entryPathPtr: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    ensureRuntimeReady()
     guard let archivePathPtr, let entryPathPtr else { return errorCString("Null argument") }
     let archiveURL = urlFromNativePath(String(cString: archivePathPtr))
     let wantedPath = String(cString: entryPathPtr)
@@ -219,6 +241,7 @@ public func mv_archive_extract_to_temp(_ archivePathPtr: UnsafePointer<CChar>?, 
 
 @_cdecl("mv_folder_list")
 public func mv_folder_list(_ pathPtr: UnsafePointer<CChar>?, _ maxEntries: Int32) -> UnsafeMutablePointer<CChar> {
+    ensureRuntimeReady()
     guard let pathPtr else { return errorCString("Null path") }
     let listing = WinFolderScanner.list(url: urlFromNativePath(String(cString: pathPtr)), maxEntries: Int(max(10, min(maxEntries, 20000))))
     return encodeJSONCString(listing)
@@ -226,6 +249,7 @@ public func mv_folder_list(_ pathPtr: UnsafePointer<CChar>?, _ maxEntries: Int32
 
 @_cdecl("mv_read_text_preview")
 public func mv_read_text_preview(_ pathPtr: UnsafePointer<CChar>?, _ maxBytes: Int32) -> UnsafeMutablePointer<CChar> {
+    ensureRuntimeReady()
     guard let pathPtr else { return errorCString("Null path") }
     let url = urlFromNativePath(String(cString: pathPtr))
     do {
@@ -271,6 +295,7 @@ public func mv_read_text_preview(_ pathPtr: UnsafePointer<CChar>?, _ maxBytes: I
 
 @_cdecl("mv_parse_csv")
 public func mv_parse_csv(_ pathPtr: UnsafePointer<CChar>?, _ maxRows: Int32) -> UnsafeMutablePointer<CChar> {
+    ensureRuntimeReady()
     guard let pathPtr else { return errorCString("Null path") }
     let url = urlFromNativePath(String(cString: pathPtr))
     do {
@@ -290,6 +315,7 @@ public func mv_parse_csv(_ pathPtr: UnsafePointer<CChar>?, _ maxRows: Int32) -> 
 
 @_cdecl("mv_parse_office")
 public func mv_parse_office(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    ensureRuntimeReady()
     guard let pathPtr else { return errorCString("Null path") }
     guard let bundle = OfficeInspector.inspect(url: urlFromNativePath(String(cString: pathPtr))) else {
         return errorCString("Failed to parse Office document")
@@ -299,6 +325,7 @@ public func mv_parse_office(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutablePo
 
 @_cdecl("mv_parse_epub")
 public func mv_parse_epub(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    ensureRuntimeReady()
     guard let pathPtr else { return errorCString("Null path") }
     guard let book = EPUBInspector.parse(url: urlFromNativePath(String(cString: pathPtr))) else {
         return errorCString("Failed to parse EPUB book")
@@ -308,6 +335,7 @@ public func mv_parse_epub(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutablePoin
 
 @_cdecl("mv_parse_email")
 public func mv_parse_email(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    ensureRuntimeReady()
     guard let pathPtr else { return errorCString("Null path") }
     guard let email = EmailInspector.parse(url: urlFromNativePath(String(cString: pathPtr))) else {
         return errorCString("Failed to parse email")
@@ -317,6 +345,7 @@ public func mv_parse_email(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutablePoi
 
 @_cdecl("mv_parse_notebook")
 public func mv_parse_notebook(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    ensureRuntimeReady()
     guard let pathPtr else { return errorCString("Null path") }
     guard let data = try? Data(contentsOf: urlFromNativePath(String(cString: pathPtr))),
           let nb = NotebookInspector.parse(data: data) else {
@@ -327,6 +356,7 @@ public func mv_parse_notebook(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutable
 
 @_cdecl("mv_parse_svg")
 public func mv_parse_svg(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    ensureRuntimeReady()
     guard let pathPtr else { return errorCString("Null path") }
     let url = urlFromNativePath(String(cString: pathPtr))
     guard var data = try? Data(contentsOf: url) else {
@@ -340,6 +370,7 @@ public func mv_parse_svg(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutablePoint
 
 @_cdecl("mv_file_sha3_256")
 public func mv_file_sha3_256(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutablePointer<CChar> {
+    ensureRuntimeReady()
     guard let pathPtr else { return errorCString("Null path") }
     let url = urlFromNativePath(String(cString: pathPtr))
     do {

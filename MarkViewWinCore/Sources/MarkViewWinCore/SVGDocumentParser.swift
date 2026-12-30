@@ -53,7 +53,7 @@ public final class SVGDocumentParser: NSObject, XMLParserDelegate {
         let parser = XMLParser(data: data)
         parser.delegate = delegate
         parser.shouldResolveExternalEntities = false
-        parser.parse()
+        _ = parser.parse()
 
         return SVGDocumentInfo(
             width: delegate.width,

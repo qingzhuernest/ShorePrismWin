@@ -473,6 +473,8 @@ namespace ShorePrismInstaller
             string archLabel =
 #if TARGET_ARM64
                 "ARM64";
+#elif TARGET_X86
+                "x86 32位";
 #else
                 "x64";
 #endif
@@ -738,14 +740,28 @@ namespace ShorePrismInstaller
                 if (!silent)
                 {
                     MessageBox.Show(
-                        "当前安装程序为 ARM64 版本，而您的电脑是 x64 处理器。\r\n请下载并运行 ShorePrism-Setup-x64.exe。",
+                        "当前安装程序为 ARM64 版本，而您的电脑不是 ARM64 处理器。\r\n请运行对应的 x64 或 x86 (32位) 安装程序。",
                         "处理器架构不匹配",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning);
                 }
                 return 2;
             }
+#elif TARGET_X86
+            // 32-bit x86 runs natively on 32-bit x86 Windows and via WOW64 on 64-bit Windows
 #else
+            if (osMach == 0x014c)
+            {
+                if (!silent)
+                {
+                    MessageBox.Show(
+                        "您的 Windows 系统为 32 位版本，无法运行 64 位程序。\r\n请运行 32 位安装程序 (ShorePrism-Setup-x86.exe)。",
+                        "系统位数不匹配",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                }
+                return 2;
+            }
             if (osMach == 0xAA64 && !silent)
             {
                 DialogResult dr = MessageBox.Show(

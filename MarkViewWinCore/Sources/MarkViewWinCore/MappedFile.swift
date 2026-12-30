@@ -54,6 +54,7 @@ public final class MappedFile: @unchecked Sendable {
     private let fileHandle: HANDLE?
     private let mappingHandle: HANDLE?
     private let baseAddress: UnsafeMutableRawPointer?
+    private let mappedLimit: Int64
     #else
     private let fd: Int32
     private let baseAddress: UnsafeMutableRawPointer?
@@ -68,7 +69,7 @@ public final class MappedFile: @unchecked Sendable {
             GetFileAttributesW(wptr)
         }
         if attrs == INVALID_FILE_ATTRIBUTES {
-            throw MappedFileError.openFailed(path: winPath, code: GetLastError())
+            throw MappedFileError.openFailed(path: winPath, code: UInt32(GetLastError()))
         }
         if (attrs & DWORD(FILE_ATTRIBUTE_DIRECTORY)) != 0 {
             throw MappedFileError.notARegularFile(path: winPath)
@@ -86,12 +87,12 @@ public final class MappedFile: @unchecked Sendable {
             )
         }
         guard let validFile = hFile, validFile != INVALID_HANDLE_VALUE else {
-            throw MappedFileError.openFailed(path: winPath, code: GetLastError())
+            throw MappedFileError.openFailed(path: winPath, code: UInt32(GetLastError()))
         }
 
         var sizeLI = LARGE_INTEGER()
         guard GetFileSizeEx(validFile, &sizeLI) else {
-            let err = GetLastError()
+            let err = UInt32(GetLastError())
             CloseHandle(validFile)
             throw MappedFileError.statFailed(path: winPath, code: err)
         }
@@ -103,20 +104,30 @@ public final class MappedFile: @unchecked Sendable {
         if sz == 0 {
             self.mappingHandle = nil
             self.baseAddress = nil
+            self.mappedLimit = 0
         } else {
             guard let hMap = CreateFileMappingW(validFile, nil, DWORD(PAGE_READONLY), 0, 0, nil) else {
-                let err = GetLastError()
+                let err = UInt32(GetLastError())
                 CloseHandle(validFile)
                 throw MappedFileError.mmapFailed(path: winPath, code: err)
             }
-            guard let viewPtr = MapViewOfFile(hMap, DWORD(FILE_MAP_READ), 0, 0, 0) else {
-                let err = GetLastError()
+            #if arch(i386)
+            let maxView: Int64 = 512 * 1024 * 1024
+            let bytesToMap: SIZE_T = sz > maxView ? SIZE_T(maxView) : 0
+            let effectiveLimit: Int64 = sz > maxView ? maxView : sz
+            #else
+            let bytesToMap: SIZE_T = 0
+            let effectiveLimit: Int64 = sz
+            #endif
+            guard let viewPtr = MapViewOfFile(hMap, DWORD(FILE_MAP_READ), 0, 0, bytesToMap) else {
+                let err = UInt32(GetLastError())
                 CloseHandle(hMap)
                 CloseHandle(validFile)
                 throw MappedFileError.mmapFailed(path: winPath, code: err)
             }
             self.mappingHandle = hMap
             self.baseAddress = viewPtr
+            self.mappedLimit = effectiveLimit
         }
         #else
         let path = url.path
@@ -176,20 +187,30 @@ public final class MappedFile: @unchecked Sendable {
 
     /// Reads a bounded slice without loading the full file into heap memory.
     public func readBytes(offset: Int64, length: Int) -> Data {
-        guard let base = baseAddress, fileSize > 0, offset >= 0, offset < fileSize, length > 0 else {
+        #if os(Windows)
+        let cap = mappedLimit
+        #else
+        let cap = fileSize
+        #endif
+        guard let base = baseAddress, cap > 0, offset >= 0, offset < cap, length > 0 else {
             return Data()
         }
-        let available = Int(min(Int64(length), fileSize - offset))
+        let available = Int(min(Int64(length), cap - offset))
         let start = base.advanced(by: Int(offset))
         return Data(bytes: start, count: available)
     }
 
     /// Calls a closure with an unsafe raw buffer slice (zero copy).
     public func withUnsafeBytes<R>(offset: Int64, length: Int, _ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
-        guard let base = baseAddress, fileSize > 0, offset >= 0, offset < fileSize, length > 0 else {
+        #if os(Windows)
+        let cap = mappedLimit
+        #else
+        let cap = fileSize
+        #endif
+        guard let base = baseAddress, cap > 0, offset >= 0, offset < cap, length > 0 else {
             return try body(UnsafeRawBufferPointer(start: nil, count: 0))
         }
-        let available = Int(min(Int64(length), fileSize - offset))
+        let available = Int(min(Int64(length), cap - offset))
         let start = base.advanced(by: Int(offset))
         return try body(UnsafeRawBufferPointer(start: start, count: available))
     }

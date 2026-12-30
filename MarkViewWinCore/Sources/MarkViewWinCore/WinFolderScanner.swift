@@ -55,7 +55,7 @@ public enum WinFolderScanner {
             }
 
             var isDirObj: ObjCBool = false
-            fm.fileExists(atPath: itemWin, isDirectory: &isDirObj)
+            _ = fm.fileExists(atPath: itemWin, isDirectory: &isDirObj)
             let isDir = isDirObj.boolValue
             let sz: Int64
             if isDir {

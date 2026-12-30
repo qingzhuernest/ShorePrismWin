@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('All', 'ARM64', 'x64')]
+    [ValidateSet('All', 'ARM64', 'x64', 'x86')]
     [string]$Arch = 'All'
 )
 
@@ -60,7 +60,7 @@ public static class SolidSetupPacker {
     [DllImport("Cabinet.dll", SetLastError = true)]
     static extern bool CloseCompressor(IntPtr h);
 
-    public static void BuildSelfExtractingExe(string stubExePath, string stageDir, string outExePath) {
+    public static void BuildSelfExtractingExe(string stubExePath, string stageDir, string outExePath, int chunkMB = 64) {
         // Group files by extension so similar PE binaries & text resources share the 64 MB LZMS dictionary window
         var allFiles = Directory.GetFiles(stageDir, "*", SearchOption.AllDirectories)
             .Select(full => new {
@@ -83,7 +83,7 @@ public static class SolidSetupPacker {
         }
 
         // Compress in 64 MB solid LZMS chunks
-        const int chunkSize = 64 * 1024 * 1024;
+        int chunkSize = chunkMB * 1024 * 1024;
         var chunks = new List<Tuple<int, byte[]>>();
         for (int off = 0; off < rawConcat.Length; off += chunkSize) {
             int len = Math.Min(chunkSize, rawConcat.Length - off);
@@ -169,6 +169,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $buildArm64 = ($Arch -eq 'All' -or $Arch -eq 'ARM64')
 $buildX64 = ($Arch -eq 'All' -or $Arch -eq 'x64')
+$buildX86 = ($Arch -eq 'All' -or $Arch -eq 'x86')
 
 if ($buildArm64) {
     $pubDir = "$PSScriptRoot\ShorePrismApp\bin\ARM64\Release\net10.0-windows10.0.19041.0\win-arm64\publish"
@@ -248,6 +249,54 @@ if ($buildX64) {
     [System.IO.Compression.ZipFile]::CreateFromDirectory($stageDir, $zipPath, [System.IO.Compression.CompressionLevel]::Optimal, $true)
     $zipMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 1)
     Write-Host "x64 Portable ZIP ready: $zipPath ($zipMB MB)" -ForegroundColor Green
+}
+
+if ($buildX86) {
+    $pubDir = "$PSScriptRoot\ShorePrismApp\bin\x86\Release\net10.0-windows10.0.19041.0\win-x86\publish"
+    $stageDir = "$distRoot\ShorePrism-win-x86"
+    $zipPath = "$distRoot\ShorePrism-win-x86-portable.zip"
+    $setupStub = "$distRoot\setup-stub-x86.exe"
+    $setupPath = "$distRoot\ShorePrism-Setup-x86.exe"
+    $uninstallX86 = "$distRoot\Uninstall-x86.exe"
+
+    Write-Host "[Package x86] Staging slimmed 32-bit bundle..." -ForegroundColor Cyan
+    if (Test-Path $stageDir) { Remove-Item $stageDir -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+
+    & $csc /nologo /target:winexe /platform:x86 /optimize+ /debug- "/win32icon:$icoFile" "/out:$uninstallX86" "$PSScriptRoot\installer\ShorePrismUninstall.cs"
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    Copy-Item "$pubDir\*" $stageDir -Recurse -Force -Exclude '*.pdb'
+    Copy-Item $uninstallX86 "$stageDir\Uninstall.exe" -Force
+    Remove-Item $uninstallX86 -Force -ErrorAction SilentlyContinue
+    if (Test-Path "$PSScriptRoot\install.ps1") { Copy-Item "$PSScriptRoot\install.ps1" $stageDir -Force }
+
+    $vcX86 = Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft Visual Studio\2022" -Recurse -Directory -Filter "Microsoft.VC143.CRT" -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -match '\\x86\\Microsoft\.VC143\.CRT$' -and $_.FullName -notmatch 'onecore' } |
+        Select-Object -First 1 -ExpandProperty FullName
+    if ($vcX86) { Copy-ArchMatchedDlls $vcX86 $stageDir 0x014C }
+
+    Remove-UnusedSdkBloat $stageDir
+
+    $coreArch = Get-PeMachine "$stageDir\MarkViewWinCore.dll"
+    $exeArch = Get-PeMachine "$stageDir\ShorePrism.exe"
+    if ($coreArch -ne 0x014C) { throw "x86 gate failed: MarkViewWinCore.dll has machine 0x$($coreArch.ToString('X4'))" }
+    if ($exeArch -ne 0x014C) { throw "x86 gate failed: ShorePrism.exe has machine 0x$($exeArch.ToString('X4'))" }
+
+    Write-Host "[Package x86] Building 32-bit single-file installer $setupPath ..." -ForegroundColor Cyan
+    & $csc /nologo /target:winexe /platform:x86 /optimize+ /debug- /define:TARGET_X86 "/win32icon:$icoFile" "/out:$setupStub" "$PSScriptRoot\installer\ShorePrismSetup.cs"
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    [SolidSetupPacker]::BuildSelfExtractingExe($setupStub, $stageDir, $setupPath, 32)
+    Remove-Item $setupStub -Force
+    $setupArch = Get-PeMachine $setupPath
+    if ($setupArch -ne 0x014C) { throw "x86 gate failed: ShorePrism-Setup-x86.exe has machine 0x$($setupArch.ToString('X4'))" }
+    $setupMB = [math]::Round((Get-Item $setupPath).Length / 1MB, 1)
+    Write-Host "x86 (32-bit) Setup Installer ready: $setupPath ($setupMB MB)" -ForegroundColor Green
+
+    if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+    [System.IO.Compression.ZipFile]::CreateFromDirectory($stageDir, $zipPath, [System.IO.Compression.CompressionLevel]::Optimal, $true)
+    $zipMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 1)
+    Write-Host "x86 (32-bit) Portable ZIP ready: $zipPath ($zipMB MB)" -ForegroundColor Green
 }
 
 Remove-Item $uninstallBin -Force -ErrorAction SilentlyContinue

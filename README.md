@@ -1,6 +1,6 @@
 # ShorePrism for Windows (v2.4.1)
 
-面向 Windows 11 的本地全格式文件查看与离线工具箱，采用 **WinUI 3 (Fluent 2 / Windows App SDK 1.8)** 界面层 + **Swift 6.4 原生动态库 (`MarkViewWinCore.dll`)** 双引擎架构，提供双击直装的 **`ShorePrism-Setup-x64.exe` / `ShorePrism-Setup-arm64.exe` 单文件图形安装程序**（内置系统级 `LZMS` 固实压缩与 `SHA-256` 校验，无需目标电脑预先安装任何运行库）。
+面向 Windows 11 / 10 的本地全格式文件查看与离线工具箱，采用 **WinUI 3 (Fluent 2 / Windows App SDK 1.8)** 界面层 + **Swift 6.4 原生动态库 (`MarkViewWinCore.dll`)** 双引擎架构，提供双击直装的 **`ShorePrism-Setup-x64.exe`（64 位）、`ShorePrism-Setup-x86.exe`（32 位）与 `ShorePrism-Setup-arm64.exe` 单文件图形安装程序**（内置系统级 `LZMS` 固实压缩与 `SHA-256` 校验，无需目标电脑预先安装任何运行库）。
 
 所有文件解析、PDF 转换、表格处理、数据库查询、压缩解压、哈希校验与流式加密均在本地离线完成，不上传任何文件内容。
 
@@ -107,6 +107,7 @@ ShorePrismWin/
 .\package-portable.ps1 -Arch All
 ```
 输出产物位于 `dist\`：
-- `dist\ShorePrism-Setup-x64.exe`（Windows x64 单文件图形安装程序，双击即可完成安装、桌面/开始菜单快捷方式、右键菜单关联与标准卸载注册）
+- `dist\ShorePrism-Setup-x64.exe`（Windows x64 64 位单文件图形安装程序）
+- `dist\ShorePrism-Setup-x86.exe`（Windows x86 32 位单文件图形安装程序）
 - `dist\ShorePrism-Setup-arm64.exe`（Windows ARM64 原生单文件图形安装程序）
-- `dist\ShorePrism-win-x64-portable.zip` / `dist\ShorePrism-win-arm64-portable.zip`（免安装绿色便携包）
+- `dist\ShorePrism-win-x64-portable.zip` / `ShorePrism-win-x86-portable.zip` / `ShorePrism-win-arm64-portable.zip`（免安装绿色便携包）

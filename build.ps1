@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('All', 'ARM64', 'x64')]
+    [ValidateSet('All', 'ARM64', 'x64', 'x86')]
     [string]$Arch = 'All'
 )
 
@@ -17,6 +17,7 @@ if (!(Test-Path $dotnet)) { $dotnet = 'dotnet' }
 
 $buildArm64 = ($Arch -eq 'All' -or $Arch -eq 'ARM64')
 $buildX64 = ($Arch -eq 'All' -or $Arch -eq 'x64')
+$buildX86 = ($Arch -eq 'All' -or $Arch -eq 'x86')
 
 if ($buildArm64) {
     Write-Host "[ARM64 1/3] Building Swift ARM64 Core (MarkViewWinCore.dll)..." -ForegroundColor Cyan
@@ -55,6 +56,7 @@ if ($buildX64) {
         -Xlinker /OPT:ICF `
         -Xlinker libxml2s.lib `
         -Xlinker zlibstatic.lib `
+        -Xlinker Synchronization.lib `
         -Xlinker ws2_32.lib `
         -Xlinker bcrypt.lib `
         -Xlinker crypt32.lib `
@@ -72,9 +74,46 @@ if ($buildX64) {
     if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
     Pop-Location
 
-    Write-Host "[x64 3/3] Publishing trimmed WinUI 3 x64 App (ShorePrism.exe)..." -ForegroundColor Cyan
+    Write-Host "[x64 3/3] Publishing WinUI 3 x64 App (ShorePrism.exe)..." -ForegroundColor Cyan
     Push-Location "$PSScriptRoot\ShorePrismApp"
     & $dotnet publish -c Release -p:Platform=x64
+    if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
+    Pop-Location
+}
+
+if ($buildX86) {
+    Write-Host "[x86 1/2] Building statically-linked Swift 32-bit x86 Core (MarkViewWinCore.dll)..." -ForegroundColor Cyan
+    $staticLibDirX86 = "$env:LOCALAPPDATA\Programs\Swift\Platforms\6.4.4\Windows.platform\Developer\SDKs\Windows.sdk\usr\lib\swift_static\windows\i686"
+    Push-Location "$PSScriptRoot\MarkViewWinCore"
+    swift build -c release --product MarkViewWinCore --build-system native --scratch-path .build-x86-static --triple i686-unknown-windows-msvc `
+        -Xswiftc -static-stdlib `
+        -Xswiftc -gnone `
+        -Xswiftc -file-prefix-map -Xswiftc "$PSScriptRoot\MarkViewWinCore=." `
+        -Xswiftc -file-prefix-map -Xswiftc "$env:LOCALAPPDATA=." `
+        -Xlinker /DEBUG:NONE `
+        -Xlinker "/LIBPATH:$staticLibDirX86" `
+        -Xlinker /NODEFAULTLIB:xml2.lib `
+        -Xlinker /OPT:REF `
+        -Xlinker /OPT:ICF `
+        -Xlinker libxml2s.lib `
+        -Xlinker zlibstatic.lib `
+        -Xlinker Synchronization.lib `
+        -Xlinker ws2_32.lib `
+        -Xlinker bcrypt.lib `
+        -Xlinker crypt32.lib `
+        -Xlinker shell32.lib `
+        -Xlinker ole32.lib `
+        -Xlinker rpcrt4.lib `
+        -Xlinker userenv.lib `
+        -Xlinker pathcch.lib `
+        -Xlinker shlwapi.lib `
+        -Xlinker advapi32.lib
+    if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
+    Pop-Location
+
+    Write-Host "[x86 2/2] Publishing WinUI 3 32-bit x86 App (ShorePrism.exe)..." -ForegroundColor Cyan
+    Push-Location "$PSScriptRoot\ShorePrismApp"
+    & $dotnet publish -c Release -p:Platform=x86
     if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
     Pop-Location
 }
