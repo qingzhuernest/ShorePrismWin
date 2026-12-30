@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" id="metaTheme" content="#f7f8fa">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2316181d'/%3E%3Cpath d='M20 16h18l10 10v22a3 3 0 0 1-3 3H20a3 3 0 0 1-3-3V19a3 3 0 0 1 3-3z' fill='%23fff'/%3E%3Cpath d='M38 16v10h10' fill='%23cbd5e1'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%2316181d'/%3E%3Cpath d='M56 46h54l30 30v70a10 10 0 0 1-10 10H56a10 10 0 0 1-10-10V56a10 10 0 0 1 10-10z' fill='%23fff'/%3E%3Cpath d='M110 46v30h30' fill='%23cbd5e1'/%3E%3C/svg%3E">
+<title>预览</title>
+<link rel="preload" href="./styles.css?v=61" as="style">
+<link rel="preload" href="./pro-engines.js?v=61" as="script">
+<link rel="preload" href="./js/core.js?v=61" as="script">
+<link rel="preload" href="./app.js?v=61" as="script">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="https://esm.sh">
+<link rel="stylesheet" href="./styles.css?v=61">
+<link rel="manifest" href="./manifest.webmanifest">
+<script>(function(){window.__VP_NEED_LEGACY_PDF=typeof Promise.withResolvers!=="function";if(typeof Promise.withResolvers!=="function"){Promise.withResolvers=function(){var r,j;var p=new Promise(function(a,b){r=a;j=b});return{promise:p,resolve:r,reject:j}}}if(typeof Object.hasOwn!=="function"){Object.hasOwn=function(o,k){return Object.prototype.hasOwnProperty.call(o,k)}}if(typeof Array.prototype.at!=="function"){Array.prototype.at=function(n){n=Math.trunc(n)||0;if(n<0)n+=this.length;return n>=0&&n<this.length?this[n]:undefined}}if(typeof URL!=="undefined"&&typeof URL.canParse!=="function"){URL.canParse=function(u,b){try{new URL(u,b);return true}catch(e){return false}}}})();</script>
+<script defer src="./pro-engines.js?v=61"></script>
+<script defer src="./js/core.js?v=61"></script>
+<script defer src="./js/i18n.js?v=61"></script>
+<script defer src="./js/viewers-text.js?v=61"></script>
+<script defer src="./js/viewers-data.js?v=61"></script>
+<script defer src="./js/viewers-media.js?v=61"></script>
+<script defer src="./js/viewers-office.js?v=61"></script>
+<script defer src="./js/viewers-binary.js?v=61"></script>
+<script defer src="./js/studios.js?v=61"></script>
+<script defer src="./app.js?v=61"></script>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-l">
+    <button class="btn icon sub hidden" id="sideBtn" aria-label="目录">☰</button>
+    <button class="btn sub hidden" id="goHomeBtn">← 首页</button>
+    <button class="btn sub hidden" id="backBtn">← 返回</button>
+    <div class="brand" id="homeBtn" title="返回首页">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/><line x1="12" y1="22" x2="12" y2="12"/><polyline points="22 8.5 12 12 2 8.5"/></svg>
+      </div>
+      <span class="fname" id="fname">预览</span>
+    </div>
+  </div>
+  <div class="bar-c" id="barCenter"></div>
+  <div class="bar-r">
+    <button class="btn sub hidden" id="speakBtn">朗读</button>
+    <div class="menu-wrap hidden" id="actWrap">
+      <button class="btn pri" id="actBtn"></button>
+      <div class="menu" id="actMenu"></div>
+    </div>
+    <button class="bar-util home-only" id="topCmdBtn" title="全局命令面板">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <kbd id="topKbd">⌘K</kbd>
+    </button>
+    <button class="bar-util home-only" id="topGuideBtn" title="查看支持格式与全部功能">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+      <span class="hide-sm" id="topGuideTxt">功能</span>
+    </button>
+    <button class="btn sub home-only" id="topLangBtn" title="切换界面语言">EN</button>
+    <button class="btn sub hidden" id="hashBtn" title="哈希校验 · AES-256 加密 · 底层检视">工具</button>
+    <button class="btn sub hidden" id="openBtn">打开</button>
+    <div class="menu-wrap">
+      <button class="btn sub" id="aaBtn" title="外观、字号与语言">Aa</button>
+      <div class="menu" id="aaMenu">
+        <div class="mrow">
+          <span data-i18n="appearance">外观</span>
+          <div class="seg" id="themeSeg">
+            <button data-t="auto">自动</button>
+            <button data-t="light">亮色</button>
+            <button data-t="paper">纸张</button>
+            <button data-t="dark">暗色</button>
+          </div>
+        </div>
+        <div class="mrow">
+          <span data-i18n="fontSize">字号</span>
+          <div class="seg">
+            <button id="fsDec">A−</button>
+            <button id="fsRst">默认</button>
+            <button id="fsInc">A+</button>
+          </div>
+        </div>
+        <div class="menu-div">
+          <div class="mrow">
+            <span data-i18n="lang">语言</span>
+            <div class="seg" id="langSeg">
+              <button data-lang="auto">自动</button>
+              <button data-lang="zh">中文</button>
+              <button data-lang="en">EN</button>
+            </div>
+          </div>
+          <button class="mi" id="aaBatch"><span data-i18n="batchImg">批量图片转换</span><span class="sub">WebP/JPG</span></button>
+          <button class="mi" id="aaFocus"><span data-i18n="focus">专注阅读模式</span><span class="sub">Esc</span></button>
+          <button class="mi" id="aaCmd"><span data-i18n="cmd">全局命令面板</span><span class="sub">⌘K</span></button>
+          <button class="mi" id="aaKbd"><span data-i18n="kbdHelp">快捷键速查</span><span class="sub">?</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="tabbar hidden" id="tabBar"></div>
+<div class="read-prog" id="readProg"></div>
+<button class="top-btn" id="topBtn" title="回到顶部" aria-label="回到顶部">↑</button>
+
+<div class="find-bar" id="findBar">
+  <input type="search" id="findIn" placeholder="页内查找...">
+  <span id="findCnt">0/0</span>
+  <button class="btn sm sub" id="findPrev" title="上一个 (Shift+Enter)">↑</button>
+  <button class="btn sm sub" id="findNext" title="下一个 (Enter)">↓</button>
+  <button class="btn sm sub" id="findClose" title="关闭 (Esc)">×</button>
+</div>
+
+<div class="wrap">
+  <div class="side-bg" id="sideBg"></div>
+  <aside class="side" id="side">
+    <div class="side-hd"><span id="sideTitle">目录</span><button class="btn sm" id="sideClose">收起</button></div>
+    <input type="search" id="sideFilter" placeholder="筛选..." class="hidden">
+    <div id="sideList"></div>
+  </aside>
+  <main class="main">
+    <div class="page" id="page">
+      <section class="empty" id="empty">
+        <div class="studio-grid">
+          <div class="drop">
+            <div class="drop-head">
+              <h1>打开或拖入文件</h1>
+              <p class="drop-sub">本地预览、编辑与格式转换</p>
+            </div>
+            <div class="acts">
+              <button class="btn pri" id="eOpen">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span data-i18n="open">打开文件</span>
+              </button>
+              <button class="btn sub" id="eDir">文件夹</button>
+              <button class="btn sub" id="ePaste">粘贴</button>
+              <div class="menu-wrap" id="newWrap">
+                <button class="btn sub" id="eNew">更多 ▾</button>
+                <div class="menu" id="newMenu">
+                  <button class="mi" id="eUrl"><span>通过链接打开</span><span class="sub">链接</span></button>
+                  <button class="mi" id="newDiff"><span>双文件对比</span><span class="sub">对比</span></button>
+                  <button class="mi" data-new="md"><span>新建 Markdown</span><span class="sub">.md</span></button>
+                  <button class="mi" data-new="csv"><span>新建空白表格</span><span class="sub">.csv</span></button>
+                  <button class="mi" data-new="js"><span>新建代码片段</span><span class="sub">.js</span></button>
+                  <button class="mi" data-new="txt"><span>新建纯文本</span><span class="sub">.txt</span></button>
+                  <button class="mi" id="recCam"><span>摄像头拍照 / 识字</span><span class="sub">拍照</span></button>
+                  <button class="mi" id="recScr"><span>录制屏幕</span><span class="sub">录屏</span></button>
+                  <button class="mi" id="recAud"><span>录制声音</span><span class="sub">录音</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bento-grid">
+            <button class="bento-card" id="qPdfBtn" type="button">
+              <div class="bento-ic ic-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+              <span class="bento-t">PDF 转换</span>
+            </button>
+            <button class="bento-card" id="qImgBtn" type="button">
+              <div class="bento-ic ic-img"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
+              <span class="bento-t">批量图片</span>
+            </button>
+            <button class="bento-card" id="qArchBtn" type="button">
+              <div class="bento-ic ic-arch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></div>
+              <span class="bento-t">压缩打包</span>
+            </button>
+            <button class="bento-card" id="qPqBtn" type="button">
+              <div class="bento-ic ic-pqc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div>
+              <span class="bento-t">加密容器</span>
+            </button>
+          </div>
+        </div>
+        <div class="rec-strip hidden" id="recStrip"></div>
+      </section>
+      <div id="view"></div>
+    </div>
+  </main>
+</div>
+
+<input type="file" id="fileIn" class="hidden" multiple>
+<input type="file" id="dirIn" class="hidden" webkitdirectory directory multiple>
+<input type="file" id="pdfQuickIn" accept=".pdf,application/pdf" class="hidden">
+<div class="ov" id="ov"><div class="ov-box">松开以打开</div></div>
+
+<div class="modal-bg" id="pasteModal">
+  <div class="modal">
+    <div class="modal-hd"><span>粘贴内容</span><button class="btn sm sub" data-close>关闭</button></div>
+    <textarea id="pasteTxt" placeholder="粘贴文本、链接、表格、笔记或代码..."></textarea>
+    <div class="modal-ft"><button class="btn pri" id="pasteGo">打开</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="urlModal">
+  <div class="modal">
+    <div class="modal-hd"><span>通过链接打开远程文件</span><button class="btn sm sub" data-close>关闭</button></div>
+    <p class="modal-note">输入直链 URL（支持 PDF、图片、音视频、Office、Markdown、JSON、CSV 等；需目标站点允许跨域 CORS，也支持在网址后附加 <code>?url=...</code> 直开）。</p>
+    <input type="url" id="urlIn" class="w-full" placeholder="https://example.com/document.pdf">
+    <div id="urlErr" class="err-msg"></div>
+    <div class="modal-ft"><button class="btn pri" id="urlGo">获取并打开</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="camModal">
+  <div class="modal">
+    <div class="modal-hd"><span>摄像头拍照（拍完可直接 OCR / 裁切 / 转 PDF）</span><button class="btn sm sub" id="camCloseBtn" data-close>关闭</button></div>
+    <video id="camVid" class="cam-video" autoplay playsinline muted></video>
+    <div id="camErr" class="err-msg"></div>
+    <div class="modal-ft between">
+      <button class="btn sub" id="camFlip">切换镜头</button>
+      <button class="btn pri" id="camSnap">拍照并打开</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="hashModal">
+  <div class="modal">
+    <div class="modal-hd"><span>文件安全与编码工具</span><button class="btn sm sub" data-close>关闭</button></div>
+    <div id="hashOut" class="mono-out"></div>
+    <input type="search" id="hashCmp" class="w-full" placeholder="粘贴预期 SHA-256 / SHA-1 哈希自动比对...">
+    <div id="hashRes" class="status-msg"></div>
+
+    <div class="modal-sec">
+      <div class="modal-sec-title">AES-256-GCM 离线加密导出 (.enc)</div>
+      <div class="studio-row">
+        <input type="password" id="encPwd" class="grow" placeholder="输入加密口令...">
+        <button class="btn pri" id="encGo">加密导出</button>
+      </div>
+    </div>
+
+    <div class="modal-sec">
+      <div class="modal-sec-title">底层检视与编码</div>
+      <div class="row-wrap">
+        <button class="btn sm sub" id="forceHexBtn">Hex 十六进制</button>
+        <button class="btn sm sub" id="forceZipBtn">强制 ZIP 解包</button>
+        <button class="btn sm sub" id="forceTxtBtn">强制纯文本</button>
+        <button class="btn sm sub" id="b64Go">复制 Base64</button>
+      </div>
+    </div>
+
+    <div class="modal-sec">
+      <div class="modal-sec-title">文本编解码与二维码生成</div>
+      <div class="studio-row">
+        <input type="text" id="codecIn" class="w-full" placeholder="输入文本或链接（支持 URL / Base64 / 生成二维码）...">
+      </div>
+      <div class="row-wrap">
+        <button class="btn sm sub" id="cUrlEnc">URL 编码</button>
+        <button class="btn sm sub" id="cUrlDec">URL 解码</button>
+        <button class="btn sm sub" id="cB64Enc">Base64 编码</button>
+        <button class="btn sm sub" id="cB64Dec">Base64 解码</button>
+        <button class="btn sm pri" id="cQrGen">生成二维码</button>
+      </div>
+      <div id="qrOut" class="qr-out"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="pqModal">
+  <div class="modal studio-modal">
+    <div class="modal-hd">
+      <span>加密与数字签名</span>
+      <button class="btn sm sub" data-close>关闭</button>
+    </div>
+    <div class="studio-tabs" id="pqTabs">
+      <button class="on" data-pqtab="gen">1. 加密密钥</button>
+      <button data-pqtab="enc">2. 公钥加密</button>
+      <button data-pqtab="dec">3. 私钥解密</button>
+      <button data-pqtab="sign">4. 数字签名 (ML-DSA)</button>
+      <button data-pqtab="mvenc">5. 保险箱 (.mvenc)</button>
+    </div>
+
+    <div id="pqPaneGen">
+      <div class="studio-row">
+        <select id="pqAlgoSel" class="grow">
+          <option value="xwing">X-Wing 混合抗量子 (ML-KEM-768 + X25519 · 推荐)</option>
+          <option value="ml-kem-768">ML-KEM-768 (NIST FIPS 203 · 3 级安全)</option>
+          <option value="ml-kem-1024">ML-KEM-1024 (NIST FIPS 203 · 5 级安全)</option>
+        </select>
+        <input type="password" id="pqKeyPwd" class="grow" placeholder="可选：私钥保护口令（留空不加密）">
+        <button class="btn pri" id="pqGenBtn">生成密钥对</button>
+      </div>
+      <div class="studio-field">
+        <label>公钥（可发给对方，用于加密文件给你）</label>
+        <textarea id="pqGenPub" class="key-box" readonly placeholder="点击上方「生成密钥对」生成抗量子公钥..."></textarea>
+        <div class="studio-row">
+          <button class="btn sm sub" id="pqCopyPub">复制公钥</button>
+          <button class="btn sm sub" id="pqDlPub">下载 .pqpub</button>
+          <button class="btn sm pri" id="pqUseKeys">填入加密 / 解密框</button>
+        </div>
+      </div>
+      <div class="studio-field">
+        <label>私钥（请妥善离线保管，切勿泄露）</label>
+        <textarea id="pqGenSec" class="key-box" readonly placeholder="私钥仅在当前浏览器内存生成，不会上传到任何服务器..."></textarea>
+        <div class="studio-row">
+          <button class="btn sm sub" id="pqCopySec">复制私钥</button>
+          <button class="btn sm sub" id="pqDlSec">下载 .pqkey</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="pqPaneEnc" class="hidden">
+      <div class="studio-field">
+        <label>待加密文件</label>
+        <div class="studio-row">
+          <button class="btn sm sub" id="pqPickEncFile">选择文件</button>
+          <button class="btn sm sub" id="pqUseCurEnc">使用当前已打开文件</button>
+          <span id="pqEncFileName" class="txt-muted">未选择文件</span>
+          <input type="file" id="pqEncFileIn" class="hidden">
+        </div>
+      </div>
+      <div class="studio-field">
+        <label>接收方抗量子公钥 (.pqpub PEM)</label>
+        <textarea id="pqEncPubIn" class="key-box" placeholder="粘贴 -----BEGIN PQ-XWING PUBLIC KEY----- ... 或点击下方导入 .pqpub 文件"></textarea>
+        <div class="studio-row">
+          <button class="btn sm sub" id="pqImportPubBtn">导入 .pqpub 文件</button>
+          <input type="file" id="pqImportPubIn" class="hidden" accept=".pqpub,.pem,.txt">
+          <button class="btn sub hidden" id="pqDoEncDiskBtn" title="流式分块直写本地磁盘，支持多 GB 大文件">直写磁盘 (大文件)</button>
+          <button class="btn pri ml-auto" id="pqDoEncBtn">抗量子加密并导出 .pqenc</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="pqPaneDec" class="hidden">
+      <div class="studio-field">
+        <label>待解密的 .pqenc 文件</label>
+        <div class="studio-row">
+          <button class="btn sm sub" id="pqPickDecFile">选择 .pqenc 文件</button>
+          <button class="btn sm sub" id="pqUseCurDec">使用当前文件</button>
+          <span id="pqDecFileName" class="txt-muted">未选择文件</span>
+          <input type="file" id="pqDecFileIn" class="hidden" accept=".pqenc,*/*">
+        </div>
+      </div>
+      <div class="studio-field">
+        <label>你的抗量子私钥 (.pqkey PEM)</label>
+        <textarea id="pqDecSecIn" class="key-box" placeholder="粘贴 -----BEGIN PQ-XWING SECRET KEY----- ... 或点击下方导入 .pqkey 文件"></textarea>
+        <div class="studio-row">
+          <button class="btn sm sub" id="pqImportSecBtn">导入 .pqkey 文件</button>
+          <input type="file" id="pqImportSecIn" class="hidden" accept=".pqkey,.pem,.txt">
+          <button class="btn pri ml-auto" id="pqDoDecBtn">解密并直接打开预览</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="pqPaneSign" class="hidden">
+      <div class="studio-row">
+        <select id="pqSignAlgoSel" class="grow">
+          <option value="ml-dsa-65">ML-DSA-65 (NIST FIPS 204 · 3 级)</option>
+          <option value="ml-dsa-87">ML-DSA-87 (NIST FIPS 204 · 5 级)</option>
+        </select>
+        <input type="password" id="pqSignPwd" class="grow" placeholder="可选：签名私钥保护口令">
+        <button class="btn pri" id="pqSignGenBtn">生成签名密钥对</button>
+      </div>
+      <div class="studio-field">
+        <label>签名公钥 (.pqsignpub) / 验签用</label>
+        <textarea id="pqSignPub" class="key-box-sm" placeholder="-----BEGIN PQ-MLDSA65 PUBLIC KEY-----"></textarea>
+        <div class="studio-row">
+          <button class="btn sm sub" id="pqSignCopyPub">复制公钥</button>
+          <button class="btn sm sub" id="pqSignDlPub">下载 .pqsignpub</button>
+          <button class="btn sm sub" id="pqSignImpPub">导入公钥</button>
+          <input type="file" id="pqSignImpPubIn" class="hidden" accept=".pqsignpub,.pem,.txt">
+        </div>
+      </div>
+      <div class="studio-field">
+        <label>签名私钥 (.pqsignkey) / 签发用</label>
+        <textarea id="pqSignSec" class="key-box-sm" placeholder="-----BEGIN PQ-MLDSA65 SECRET KEY-----"></textarea>
+        <div class="studio-row">
+          <button class="btn sm sub" id="pqSignCopySec">复制私钥</button>
+          <button class="btn sm sub" id="pqSignDlSec">下载 .pqsignkey</button>
+          <button class="btn sm sub" id="pqSignImpSec">导入私钥</button>
+          <input type="file" id="pqSignImpSecIn" class="hidden" accept=".pqsignkey,.pem,.txt">
+        </div>
+      </div>
+      <div class="studio-field">
+        <label>对文件生成或验证抗量子签名（后台 Worker 流式 SHA-256 + ML-DSA）</label>
+        <div class="studio-row">
+          <button class="btn sm sub" id="pqSignPickFile">选择目标文件</button>
+          <button class="btn sm sub" id="pqSignUseCur">使用当前文件</button>
+          <span id="pqSignFileName" class="txt-muted">未选择文件</span>
+          <input type="file" id="pqSignFileIn" class="hidden">
+        </div>
+        <div class="studio-row">
+          <button class="btn pri" id="pqDoSignBtn">生成签名并导出 .pqsig</button>
+          <button class="btn sub" id="pqDoVerifyBtn">导入 .pqsig 验证文件</button>
+          <input type="file" id="pqVerifySigIn" class="hidden" accept=".pqsig,.json,.txt">
+        </div>
+        <div id="pqVerifyOut" class="status-msg"></div>
+      </div>
+    </div>
+
+    <div id="pqPaneMvenc" class="hidden">
+      <p class="modal-note">兼容 <code>.mvenc</code> 容器格式，支持口令与密钥文件加解密（多文件自动归档）。</p>
+      <div class="studio-field">
+        <label>目标文件（加密支持多选文件自动打包；解密请选择 .mvenc 容器）</label>
+        <div class="studio-row">
+          <button class="btn sm sub" id="mvPickFiles">选择文件</button>
+          <button class="btn sm sub" id="mvUseCur">使用当前已打开文件</button>
+          <span id="mvFilesInfo" class="txt-muted">未选择文件</span>
+          <input type="file" id="mvFilesIn" class="hidden" multiple>
+        </div>
+      </div>
+      <div class="studio-row">
+        <input type="password" id="mvPassIn" class="grow" placeholder="输入中英文口令（若已添加密钥文件可留空）">
+        <select id="mvSuiteSel" class="grow" title="加密算法套件（解密时自动从头部识别）">
+          <option value="0">套件 0：ML-KEM-1024 + AES-256-GCM (标准)</option>
+          <option value="1">套件 1：ML-KEM-1024 + Keccak-1600 / SHAKE-256</option>
+          <option value="2">套件 2：ML-KEM-1024 + Threefish-1024 (80 轮 ARX)</option>
+          <option value="3">套件 3：密钥文件字节异或 + ML-KEM-1024 + AES-GCM</option>
+        </select>
+      </div>
+      <div class="studio-field">
+        <label>可选：添加任意密钥文件（顺序无关，解密时拖入相同文件即可）</label>
+        <div class="studio-row">
+          <button class="btn sm sub" id="mvAddKfBtn">+ 添加密钥文件</button>
+          <button class="btn sm sub" id="mvClearKfBtn">清空密钥文件</button>
+          <span id="mvKfInfo" class="txt-subtle">未添加密钥文件</span>
+          <input type="file" id="mvKfIn" class="hidden" multiple>
+        </div>
+        <div id="mvKfList" class="kf-chips"></div>
+      </div>
+      <div class="modal-ft">
+        <button class="btn sub" id="mvDoDecBtn">解密 .mvenc 并直接打开</button>
+        <button class="btn pri" id="mvDoEncBtn">加密并导出 .mvenc</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="batchModal">
+  <div class="modal studio-modal">
+    <div class="modal-hd">
+      <span>批量图片转换</span>
+      <button class="btn sm sub" data-close>关闭</button>
+    </div>
+    <div class="studio-row">
+      <button class="btn sm pri" id="batchPickBtn">+ 选择多张图片</button>
+      <input type="file" id="batchFilesIn" class="hidden" accept="image/*,.heic,.heif" multiple>
+      <span id="batchInfo" class="txt-muted">尚未选择图片</span>
+    </div>
+    <div class="studio-row">
+      <select id="batchFmt" class="grow">
+        <option value="image/webp">转为 WebP（高压缩推荐）</option>
+        <option value="image/jpeg">转为 JPG（通用兼容）</option>
+        <option value="image/png">转为 PNG（无损透明）</option>
+      </select>
+      <input type="number" id="batchMaxW" class="grow" placeholder="最大宽度 px (留空不缩)">
+      <input type="number" id="batchMaxKb" class="grow" placeholder="单张上限 KB (可选)">
+    </div>
+    <div class="studio-row">
+      <button class="btn sub hidden" id="batchRunDirBtn">批量转换并直存文件夹</button>
+      <button class="btn pri ml-auto" id="batchRunZipBtn">开始批量转换</button>
+    </div>
+    <div id="batchProgTxt" class="status-msg"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="archModal">
+  <div class="modal studio-modal">
+    <div class="modal-hd">
+      <span>压缩与打包</span>
+      <button class="btn sm sub" data-close>关闭</button>
+    </div>
+    <div class="studio-well">
+      <div class="studio-row">
+        <button class="btn sm pri" id="archAddFilesBtn">+ 选择多个文件</button>
+        <button class="btn sm sub" id="archAddDirBtn">+ 选择整个文件夹</button>
+        <button class="btn sm sub" id="archAddCurBtn">+ 加入当前打开文件</button>
+        <button class="btn sm sub" id="archClearStagedBtn">清空已选</button>
+        <input type="file" id="archFilesIn" class="hidden" multiple>
+        <input type="file" id="archDirIn" class="hidden" webkitdirectory directory multiple>
+      </div>
+      <p id="archStagedInfo" class="modal-note">尚未添加文件（可多次点击叠加文件或文件夹）</p>
+      <label class="form-check">
+        <input type="checkbox" id="archCleanJunkChk" checked>
+        <span>自动剔除系统隐藏垃圾（<code>.DS_Store</code> / <code>__MACOSX</code> / <code>._*</code> / <code>Thumbs.db</code>）</span>
+      </label>
+      <label id="archDirectWrap" class="form-check accent hidden">
+        <input type="checkbox" id="archDirectChk">
+        <span><b>大文件直写磁盘模式</b>（边读边写，适合大文件，内存占用较低）</span>
+      </label>
+      <div class="studio-row">
+        <input type="text" id="archOutName" class="grow" placeholder="输出文件名（如 backup）">
+        <select id="archFmtSel">
+          <option value="zip-deflate">ZIP 压缩 (DEFLATE)</option>
+          <option value="zip-store">ZIP 不压缩打包 (仅存储)</option>
+          <option value="tar">TAR 不压缩归档 (POSIX 跨平台)</option>
+          <option value="tar.gz">TAR.GZ 压缩归档 (GZIP)</option>
+          <option value="gz">GZIP 单文件压缩 (.gz)</option>
+        </select>
+        <select id="archLvlSel" title="DEFLATE 压缩级别">
+          <option value="1">最快 (1)</option>
+          <option value="6" selected>标准 (6)</option>
+          <option value="9">最高压缩 (9)</option>
+        </select>
+        <button class="btn pri" id="archEnqueueBtn">加入队列并开始</button>
+      </div>
+    </div>
+
+    <div class="row-between">
+      <span class="modal-sec-title mb-0">任务队列</span>
+      <div class="row-wrap">
+        <label class="txt-muted" for="archConcSel">并行数</label>
+        <select id="archConcSel">
+          <option value="1">1 任务 (省内存)</option>
+          <option value="2">2 任务并行</option>
+          <option value="3">3 任务并行</option>
+        </select>
+        <button class="btn sm sub" id="archClearDoneBtn">清除已完成</button>
+      </div>
+    </div>
+    <div id="archQueueList" class="status-msg">
+      <div class="arch-empty">暂无压缩/打包任务 · 在上方选好文件即可连续添加多个任务同时处理</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg cmd-modal" id="cmdModal">
+  <div class="modal">
+    <input type="text" id="cmdIn" class="cmd-in" placeholder="输入命令、切换标签页、切换主题或搜索功能... (⌘K)">
+    <div id="cmdList" class="cmd-list"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="pwdModal">
+  <div class="modal modal-narrow">
+    <div class="modal-hd"><span id="pwdModalTitle">输入解锁口令</span><button class="btn sm sub" id="pwdModalClose">关闭</button></div>
+    <p id="pwdModalMsg" class="modal-note">该私钥已设置口令保护，请输入解锁口令：</p>
+    <input type="password" id="pwdModalIn" class="w-full" placeholder="输入口令...">
+    <div class="modal-ft">
+      <button class="btn sub" id="pwdModalCancel">取消</button>
+      <button class="btn pri" id="pwdModalOk">确认解锁</button>
+    </div>
+  </div>
+</div>
+
+<button class="btn pri focus-exit" id="focusExitBtn">退出专注模式 (Esc)</button>
+
+<div class="modal-bg" id="kbdModal">
+  <div class="modal">
+    <div class="modal-hd"><span id="kbdModalTitle">快捷键速查</span><button class="btn sm sub" data-close>关闭</button></div>
+    <div class="kbd-grid" id="kbdGrid"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="guideModal">
+  <div class="modal modal-wide">
+    <div class="modal-hd">
+      <span id="guideTitle">功能一览</span>
+      <button class="btn sm sub" data-close>关闭</button>
+    </div>
+    <p id="guideSub" class="modal-note">文件在你的浏览器中解析、编辑与转换，不会上传到服务器。部分功能首次使用时需要联网下载处理组件，下载后可离线使用。</p>
+    <div class="guide-grid" id="guideGrid">
+      <div class="guide-item"><b>PDF 工具</b><p>双引擎阅读与缩放、按坐标复原排版的 PDF 转 Word (.docx)（纯扫描件以页面图像嵌入）、转 Excel、整页转图、拆分合并、压缩、加解密与 OCR。</p></div>
+      <div class="guide-item"><b>Office 与电子书</b><p>直接打开 Word / Excel / PPT、旧版 OLE2、WPS、Apple iWork、OFD、EPUB / MOBI / FB2 电子书与 CBZ 漫画。</p></div>
+      <div class="guide-item"><b>代码与网页源码</b><p>常见编程语言语法高亮、符号大纲跳转、关键词过滤与 :行号定位；HTML 支持桌面/平板/手机沙盒预览、格式化源码及 DOM/资源检视器。</p></div>
+      <div class="guide-item"><b>图像、RAW 与批处理</b><p>支持 HEIC / PSD / TIFF / SVG / 10 种相机 RAW 预览，内置滤镜裁切与批量格式转换（WebP / JPG / 指定体积上限压缩）。</p></div>
+      <div class="guide-item"><b>抗量子加密与文件对比</b><p>NIST FIPS 203/204 ML-KEM / X-Wing / ML-DSA 本地流式加解密与签名；内置双槽位文件与文本差异对比（统一 / 左右并排 / 二进制 SHA-256）。</p></div>
+      <div class="guide-item"><b>压缩包、数据与音视频</b><p>在线浏览 ZIP / 7z / RAR / TAR / ISO / APK 并直接打开包内文件；支持 Parquet / SQLite / SafeTensors / 3D 模型 / 音视频流式播放。</p></div>
+    </div>
+    <div class="guide-ft">
+      <span id="guideTip" class="txt-subtle">提示：在任意页面按 ⌘K / Ctrl+K 可搜索并打开各项工具</span>
+      <button class="btn pri sm" id="guideOpenFile">打开文件</button>
+    </div>
+  </div>
+</div>
+
+<footer class="status-bar hidden" id="statusBar" aria-label="文件状态栏">
+  <div class="sb-l"><span class="sb-pill" id="sbType">—</span><span class="sb-meta" id="sbMeta"></span></div>
+  <div class="sb-c">
+    <div class="sb-modes" id="sbModeSeg" role="tablist" aria-label="全局三态检视模式">
+      <button type="button" class="on" data-vmode="render" title="原生渲染预览 (⌘1 / Ctrl+1)">预览</button>
+      <button type="button" data-vmode="source" title="源码或包结构检视 (⌘2 / Ctrl+2)">源码/结构</button>
+      <button type="button" data-vmode="hex" title="十六进制与底层结构 (⌘3 / Ctrl+3)">Hex</button>
+    </div>
+    <span class="sb-meta" id="sbProg"></span>
+  </div>
+  <div class="sb-r">
+    <button class="sb-btn" id="sbHash" title="文件校验与魔数指纹">SHA-256</button>
+    <button class="sb-btn" id="sbFocus" title="专注阅读模式 (Esc 退出)">专注</button>
+    <button class="sb-btn" id="sbKbd" title="快捷键速查 (?)">?</button>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+<div class="prog" id="prog">
+  <div class="prog-top"><span id="progMsg">处理中...</span><span id="progPct"></span><button class="btn sm sub hidden" id="progCancel">取消</button></div>
+  <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+</div>
+</body>
+</html>

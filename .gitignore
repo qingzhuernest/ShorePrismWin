@@ -1,0 +1,20 @@
+# Swift Package Manager build artifacts
+MarkViewWinCore/.build/
+MarkViewWinCore/.build-*/
+.swiftpm/
+
+# .NET / WinUI 3 build outputs
+ShorePrismApp/bin/
+ShorePrismApp/obj/
+*.user
+*.suo
+.vs/
+
+# Packaged release bundles (published via GitHub Releases)
+dist/
+
+# Debug symbols & OS metadata
+*.pdb
+*.dmp
+Thumbs.db
+.DS_Store

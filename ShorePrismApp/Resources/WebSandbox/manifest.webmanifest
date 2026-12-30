@@ -1,0 +1,194 @@
+{
+  "name": "本地文件预览与转换",
+  "short_name": "文件预览",
+  "description": "在浏览器本地预览和转换文档、图片、音视频等文件",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0071e3",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%230071e3'/%3E%3Cpath d='M52 46h58l30 30v70a10 10 0 0 1-10 10H52a10 10 0 0 1-10-10V56a10 10 0 0 1 10-10z' fill='%23fff'/%3E%3Cpath d='M110 46v30h30' fill='%23d0e6ff'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "/",
+      "accept": {
+        "application/pdf": [
+          ".pdf"
+        ],
+        "image/*": [
+          ".png",
+          ".jpg",
+          ".jpeg",
+          ".webp",
+          ".gif",
+          ".heic",
+          ".heif",
+          ".psd",
+          ".svg",
+          ".tif",
+          ".tiff",
+          ".bmp",
+          ".avif"
+        ],
+        "audio/*": [
+          ".mp3",
+          ".m4a",
+          ".wav",
+          ".flac",
+          ".ogg",
+          ".opus",
+          ".aac",
+          ".aiff"
+        ],
+        "video/*": [
+          ".mp4",
+          ".mov",
+          ".webm",
+          ".mkv",
+          ".avi",
+          ".ts"
+        ],
+        "text/*": [
+          ".adoc",
+          ".ans",
+          ".bat",
+          ".bib",
+          ".csv",
+          ".har",
+          ".html",
+          ".js",
+          ".json",
+          ".latex",
+          ".log",
+          ".md",
+          ".mermaid",
+          ".mmd",
+          ".nfo",
+          ".org",
+          ".py",
+          ".rst",
+          ".sh",
+          ".sql",
+          ".tex",
+          ".tsv",
+          ".txt",
+          ".xml",
+          ".yaml"
+        ],
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
+          ".docx"
+        ],
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [
+          ".xlsx",
+          ".xlsm",
+          ".xlsb"
+        ],
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation": [
+          ".pptx"
+        ],
+        "application/msword": [
+          ".doc",
+          ".wps"
+        ],
+        "application/vnd.ms-excel": [
+          ".xls",
+          ".et"
+        ],
+        "application/vnd.ms-powerpoint": [
+          ".ppt",
+          ".pps",
+          ".dps"
+        ],
+        "application/vnd.oasis.opendocument.text": [
+          ".odt",
+          ".ods",
+          ".odp"
+        ],
+        "application/ofd": [
+          ".ofd"
+        ],
+        "application/vnd.apple.pages": [
+          ".pages",
+          ".numbers",
+          ".key"
+        ],
+        "application/x-xmind": [
+          ".xmind",
+          ".mm"
+        ],
+        "application/x-rar-compressed": [
+          ".rar",
+          ".7z",
+          ".cbz",
+          ".zip"
+        ],
+        "application/vnd.ms-outlook": [
+          ".msg"
+        ],
+        "application/x-bittorrent": [
+          ".torrent"
+        ],
+        "application/zip": [
+          ".apk",
+          ".ipa",
+          ".jar",
+          ".war",
+          ".vsix",
+          ".nupkg",
+          ".whl"
+        ],
+        "application/x-mobipocket-ebook": [
+          ".mobi",
+          ".azw",
+          ".prc"
+        ],
+        "image/vnd.dxf": [
+          ".dxf"
+        ],
+        "application/vnd.apache.parquet": [
+          ".parquet"
+        ],
+        "application/x-safetensors": [
+          ".safetensors"
+        ],
+        "application/vnd.tcpdump.pcap": [
+          ".pcap",
+          ".pcapng"
+        ],
+        "application/x-fictionbook+xml": [
+          ".fb2"
+        ],
+        "application/vnd.debian.binary-package": [
+          ".deb"
+        ],
+        "application/x-msi": [
+          ".msi",
+          ".vsd",
+          ".pub"
+        ],
+        "application/x-pqenc": [
+          ".pqenc",
+          ".pqpub",
+          ".pqkey",
+          ".pqsig",
+          ".pqsignpub",
+          ".pqsignkey"
+        ],
+        "application/x-tar": [
+          ".tar",
+          ".tgz",
+          ".gz"
+        ]
+      }
+    }
+  ],
+  "display_override": [
+    "window-controls-overlay",
+    "standalone"
+  ]
+}

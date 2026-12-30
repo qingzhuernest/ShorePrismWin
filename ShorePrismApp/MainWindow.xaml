@@ -1,0 +1,401 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="ShorePrismApp.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="ShorePrism">
+
+    <Grid x:Name="RootGrid"
+          AllowDrop="True"
+          DragOver="RootGrid_DragOver"
+          Drop="RootGrid_Drop">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="26" />
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Official WinUI 3 TitleBar Control -->
+        <TitleBar x:Name="AppTitleBar"
+                  Grid.Row="0"
+                  Title="ShorePrism"
+                  IsPaneToggleButtonVisible="True"
+                  PaneToggleRequested="AppTitleBar_PaneToggleRequested">
+            <TitleBar.IconSource>
+                <ImageIconSource ImageSource="ms-appx:///Assets/ShorePrism.png" />
+            </TitleBar.IconSource>
+        </TitleBar>
+
+        <!-- Row 1: Strict WinUI 3 Flat NavigationView (No redundant double-level navigation) -->
+        <NavigationView x:Name="NavView"
+                        Grid.Row="1"
+                        PaneDisplayMode="Left"
+                        OpenPaneLength="210"
+                        CompactPaneLength="48"
+                        IsPaneToggleButtonVisible="False"
+                        IsBackButtonVisible="Collapsed"
+                        IsSettingsVisible="True"
+                        SelectionChanged="NavView_SelectionChanged">
+
+            <NavigationView.MenuItems>
+                <NavigationViewItem x:Name="NavHomeItem" Content="首页" Tag="home">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavViewerItem" Content="查看器" Tag="viewer">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE8A5;" /></NavigationViewItem.Icon>
+                    <NavigationViewItem.InfoBadge>
+                        <InfoBadge x:Name="OpenTabsBadge" Visibility="Collapsed" />
+                    </NavigationViewItem.InfoBadge>
+                </NavigationViewItem>
+
+                <NavigationViewItemSeparator />
+                <NavigationViewItemHeader Content="工具" />
+
+                <NavigationViewItem x:Name="NavToolPdfItem" Content="PDF 转换" Tag="tool_pdf">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xEA90;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavToolArchiveItem" Content="压缩与解压" Tag="tool_archive">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xF012;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavToolConvertItem" Content="图片与表格" Tag="tool_convert">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE8AB;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavToolVaultItem" Content="加密保险库" Tag="tool_vault">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE72E;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavToolHashItem" Content="哈希校验" Tag="tool_hash">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D5;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="NavToolDiffItem" Content="双文件对比" Tag="tool_diff">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE8AB;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <InfoBar x:Name="GlobalInfoBar"
+                         Grid.Row="0"
+                         IsOpen="False"
+                         Severity="Error"
+                         Margin="16,8,16,0" />
+
+                <!-- HOME PAGE -->
+                <ScrollViewer x:Name="HomePage" Grid.Row="1" Padding="28,20,28,28">
+                    <StackPanel MaxWidth="860" HorizontalAlignment="Left" Spacing="22">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="ShorePrism" Style="{StaticResource TitleTextBlockStyle}" />
+                            <TextBlock Text="本地全格式文件查看与桌面工具箱。支持文档、表格、数据库、归档、代码、媒体及二进制离线查看，并提供 PDF 转换、表格导出、压缩解压与文件加密等本地能力。"
+                                       Style="{StaticResource BodyTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="快捷操作" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <Grid ColumnSpacing="12" RowSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <Button Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,12" Click="OpenFileBtn_Click">
+                                    <StackPanel Spacing="4">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon Glyph="&#xE8E5;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                            <TextBlock Text="打开文件" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                        <TextBlock Text="预览任意本地文件 (Ctrl+O)" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,12" Click="OpenFolderBtn_Click">
+                                    <StackPanel Spacing="4">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon Glyph="&#xE8B7;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                            <TextBlock Text="打开文件夹" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                        <TextBlock Text="层级目录树浏览 (Ctrl+Shift+O)" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,12" Click="QuickPdfTool_Click">
+                                    <StackPanel Spacing="4">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon Glyph="&#xEA90;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                            <TextBlock Text="PDF 转换" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                        <TextBlock Text="PDF 转表格/Word · 合并与拆分" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,12" Click="QuickArchiveTool_Click">
+                                    <StackPanel Spacing="4">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon Glyph="&#xF012;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                            <TextBlock Text="压缩与解压" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                        <TextBlock Text="打包 ZIP 或提取常见归档" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,12" Click="QuickConvertTool_Click">
+                                    <StackPanel Spacing="4">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon Glyph="&#xE8AB;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                            <TextBlock Text="图片与表格" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                        <TextBlock Text="批量图片互转 · CSV 转 Excel" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,12" Click="QuickVaultTool_Click">
+                                    <StackPanel Spacing="4">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon Glyph="&#xE72E;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                            <TextBlock Text="加密保险库" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                        <TextBlock Text="口令 + 密钥文件 AES-256 加密" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="支持格式" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <Border CornerRadius="8"
+                                    Padding="16"
+                                    BorderThickness="1"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                                <Grid ColumnSpacing="20" RowSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="3">
+                                        <TextBlock Text="文档与电子书" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock Text="PDF（原生阅读/OCR/转 Word）、DOCX/XLSX/PPTX、ODT/ODS/ODP、EPUB、EML、Markdown、HTML" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Row="0" Grid.Column="1" Spacing="3">
+                                        <TextBlock Text="表格、数据库与代码" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock Text="SQLite 3（SQL 控制台/导出 Excel）、CSV/TSV/JSONL（筛选/排序/统计）、Jupyter (.ipynb)、SVG、源码" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Row="1" Grid.Column="0" Spacing="3">
+                                        <TextBlock Text="归档、加密与二进制" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock Text="ZIP/ZIP64、TAR/GZ、7z、RAR、.spvault/.mvenc 加密容器、Windows PE/ELF/Mach-O/WASM 反汇编与 Hex" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="3">
+                                        <TextBlock Text="图像与音视频" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock Text="PNG、JPEG、WebP、GIF、BMP、ICO、TIFF、MP4、MOV、MP3、WAV、FLAC 等" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel Spacing="8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="最近打开" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
+                                <HyperlinkButton x:Name="ClearRecentBtn" Grid.Column="1" Content="清除列表" Click="ClearRecentBtn_Click" Padding="6,2" Visibility="Collapsed" />
+                            </Grid>
+
+                            <Border CornerRadius="8"
+                                    BorderThickness="1"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                                <Grid>
+                                    <TextBlock x:Name="EmptyRecentText"
+                                               Text="暂无记录。打开或拖入文件后将显示在这里。"
+                                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                               Padding="16,16" />
+                                    <ListView x:Name="RecentListView"
+                                              SelectionMode="None"
+                                              IsItemClickEnabled="True"
+                                              ItemClick="RecentListView_ItemClick"
+                                              Visibility="Collapsed" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- VIEWER WORKSPACE (Single WinUI 3 CommandBar with Primary + Secondary overflow commands) -->
+                <Grid x:Name="ViewerPage" Grid.Row="1" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Official WinUI 3 CommandBar following PrimaryCommands / SecondaryCommands guidelines -->
+                    <Border Grid.Row="0"
+                            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="8,0,8,0">
+                        <CommandBar x:Name="ViewerCommandBar"
+                                    Background="Transparent"
+                                    DefaultLabelPosition="Right"
+                                    IsDynamicOverflowEnabled="False"
+                                    OverflowButtonVisibility="Auto">
+                            <CommandBar.PrimaryCommands>
+                                <AppBarButton Label="打开">
+                                    <AppBarButton.Icon><FontIcon Glyph="&#xE8E5;" /></AppBarButton.Icon>
+                                    <AppBarButton.Flyout>
+                                        <MenuFlyout>
+                                            <MenuFlyoutItem Text="打开文件…" Click="OpenFileBtn_Click" KeyboardAcceleratorTextOverride="Ctrl+O">
+                                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8E5;" /></MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                            <MenuFlyoutItem Text="打开文件夹…" Click="OpenFolderBtn_Click" KeyboardAcceleratorTextOverride="Ctrl+Shift+O">
+                                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8B7;" /></MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                            <MenuFlyoutSeparator />
+                                            <MenuFlyoutItem Text="按路径打开…" Click="OpenPathDialog_Click" KeyboardAcceleratorTextOverride="Ctrl+L">
+                                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE71B;" /></MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                            <MenuFlyoutItem Text="粘贴剪贴板打开" Click="PasteClipboard_Click" KeyboardAcceleratorTextOverride="Ctrl+V">
+                                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE77F;" /></MenuFlyoutItem.Icon>
+                                            </MenuFlyoutItem>
+                                        </MenuFlyout>
+                                    </AppBarButton.Flyout>
+                                </AppBarButton>
+
+                                <AppBarSeparator x:Name="ModeSep" Visibility="Collapsed" />
+
+                                <AppBarToggleButton x:Name="ModeRenderedBtn" Label="预览" Click="ModeRenderedBtn_Click" Visibility="Collapsed" ToolTipService.ToolTip="预览视图 (Ctrl+1)">
+                                    <AppBarToggleButton.Icon><FontIcon Glyph="&#xE8A1;" /></AppBarToggleButton.Icon>
+                                </AppBarToggleButton>
+                                <AppBarToggleButton x:Name="ModeSourceBtn" Label="源码" Click="ModeSourceBtn_Click" Visibility="Collapsed" ToolTipService.ToolTip="源码 / 包结构 (Ctrl+2)">
+                                    <AppBarToggleButton.Icon><FontIcon Glyph="&#xE943;" /></AppBarToggleButton.Icon>
+                                </AppBarToggleButton>
+                                <AppBarButton x:Name="ExitHexBtn" Label="返回预览" Click="ModeRenderedBtn_Click" Visibility="Collapsed" ToolTipService.ToolTip="退出十六进制，返回正常视图 (Ctrl+1)">
+                                    <AppBarButton.Icon><FontIcon Glyph="&#xE72B;" /></AppBarButton.Icon>
+                                </AppBarButton>
+
+                                <AppBarSeparator x:Name="PrimaryToolSep" Visibility="Collapsed" />
+
+                                <AppBarButton x:Name="CurrentFileToolBtn" Label="工具处理" Click="CurrentFileToolBtn_Click" Visibility="Collapsed">
+                                    <AppBarButton.Icon><FontIcon Glyph="&#xEC7A;" /></AppBarButton.Icon>
+                                </AppBarButton>
+
+                                <AppBarSeparator x:Name="InspectorSep" Visibility="Collapsed" />
+
+                                <AppBarToggleButton x:Name="InspectorToggleBtn" Label="信息" Click="InspectorToggleBtn_Click" Visibility="Collapsed" ToolTipService.ToolTip="文件信息面板 (Ctrl+Alt+I)">
+                                    <AppBarToggleButton.Icon><FontIcon Glyph="&#xE946;" /></AppBarToggleButton.Icon>
+                                </AppBarToggleButton>
+                            </CommandBar.PrimaryCommands>
+
+                            <CommandBar.SecondaryCommands>
+                                <AppBarButton x:Name="HexMenuBtn" Label="以十六进制查看" Click="ModeBinaryBtn_Click" Visibility="Collapsed" KeyboardAcceleratorTextOverride="Ctrl+3">
+                                    <AppBarButton.Icon><FontIcon Glyph="&#xE756;" /></AppBarButton.Icon>
+                                </AppBarButton>
+                                <AppBarButton x:Name="WebSandboxBtn" Label="网页视图" Click="WebSandboxBtn_Click" Visibility="Collapsed" KeyboardAcceleratorTextOverride="Ctrl+Alt+W">
+                                    <AppBarButton.Icon><FontIcon Glyph="&#xE774;" /></AppBarButton.Icon>
+                                </AppBarButton>
+                                <AppBarButton x:Name="HashFileMenuBtn" Label="计算文件哈希" Click="HashFileMenuBtn_Click" Visibility="Collapsed">
+                                    <AppBarButton.Icon><FontIcon Glyph="&#xE9D5;" /></AppBarButton.Icon>
+                                </AppBarButton>
+                                <AppBarButton x:Name="DiffFileMenuBtn" Label="作为对比基准文件…" Click="DiffFileMenuBtn_Click" Visibility="Collapsed">
+                                    <AppBarButton.Icon><FontIcon Glyph="&#xE8AB;" /></AppBarButton.Icon>
+                                </AppBarButton>
+                                <AppBarSeparator x:Name="ToolSep" Visibility="Collapsed" />
+                                <AppBarButton x:Name="RevealBtn" Label="在资源管理器中显示" Click="RevealBtn_Click" Visibility="Collapsed">
+                                    <AppBarButton.Icon><FontIcon Glyph="&#xEC50;" /></AppBarButton.Icon>
+                                </AppBarButton>
+                                <AppBarButton x:Name="CopyPathBtn" Label="复制文件路径" Click="CopyPathBtn_Click" Visibility="Collapsed">
+                                    <AppBarButton.Icon><FontIcon Glyph="&#xE8C8;" /></AppBarButton.Icon>
+                                </AppBarButton>
+                                <AppBarButton x:Name="RefreshBtn" Label="重新加载" Click="RefreshBtn_Click" Visibility="Collapsed" KeyboardAcceleratorTextOverride="F5">
+                                    <AppBarButton.Icon><FontIcon Glyph="&#xE72C;" /></AppBarButton.Icon>
+                                </AppBarButton>
+                            </CommandBar.SecondaryCommands>
+                        </CommandBar>
+                    </Border>
+
+                    <!-- TabView + Empty State + Inspector -->
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition x:Name="InspectorColumn" Width="0" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel x:Name="ViewerEmptyHint"
+                                    Grid.Column="0"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Spacing="10">
+                            <TextBlock Text="当前没有打开的文件" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                            <TextBlock Text="点击左上角「打开」或直接拖入文件即可查看" FontSize="12.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" />
+                        </StackPanel>
+
+                        <TabView x:Name="MainTabView"
+                                 Grid.Column="0"
+                                 Visibility="Collapsed"
+                                 IsAddTabButtonVisible="True"
+                                 AddTabButtonClick="MainTabView_AddTabButtonClick"
+                                 TabCloseRequested="MainTabView_TabCloseRequested"
+                                 SelectionChanged="MainTabView_SelectionChanged" />
+
+                        <Border x:Name="InspectorDrawer"
+                                Grid.Column="1"
+                                Visibility="Collapsed"
+                                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                                BorderThickness="1,0,0,0"
+                                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                                Padding="16">
+                            <ScrollViewer>
+                                <StackPanel x:Name="InspectorContentPanel" Spacing="10" />
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+                </Grid>
+
+                <!-- TOOLS HOST -->
+                <Grid x:Name="ToolsPageHost" Grid.Row="1" Visibility="Collapsed" />
+
+                <!-- SETTINGS HOST -->
+                <Grid x:Name="SettingsPageHost" Grid.Row="1" Visibility="Collapsed" />
+            </Grid>
+        </NavigationView>
+
+        <!-- Row 2: Status Bar -->
+        <Grid Grid.Row="2"
+              Padding="12,0"
+              Background="{ThemeResource LayerFillColorDefaultBrush}"
+              BorderThickness="0,1,0,0"
+              BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="StatusLeftText"
+                       Style="{StaticResource CaptionTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="StatusRightText"
+                       Grid.Column="1"
+                       Style="{StaticResource CaptionTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                       VerticalAlignment="Center" />
+        </Grid>
+    </Grid>
+</Window>
