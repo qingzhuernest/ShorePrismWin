@@ -17,7 +17,7 @@ if (!(Test-Path $dotnet)) { $dotnet = 'dotnet' }
 
 $buildArm64 = ($Arch -eq 'All' -or $Arch -eq 'ARM64')
 $buildX64 = ($Arch -eq 'All' -or $Arch -eq 'x64')
-$buildX86 = ($Arch -eq 'All' -or $Arch -eq 'x86')
+$buildX86 = ($Arch -eq 'x86')
 
 if ($buildArm64) {
     Write-Host "[ARM64 1/3] Building Swift ARM64 Core (MarkViewWinCore.dll)..." -ForegroundColor Cyan

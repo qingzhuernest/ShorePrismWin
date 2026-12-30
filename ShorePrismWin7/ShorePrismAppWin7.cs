@@ -18,8 +18,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("ShorePrism (Windows 7 32-bit Edition)")]
 [assembly: AssemblyProduct("ShorePrism")]
 [assembly: AssemblyCompany("Markshore")]
-[assembly: AssemblyVersion("2.4.1.0")]
-[assembly: AssemblyFileVersion("2.4.1.0")]
+[assembly: AssemblyVersion("2.4.2.0")]
+[assembly: AssemblyFileVersion("2.4.2.0")]
 
 namespace ShorePrismWin7
 {

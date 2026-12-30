@@ -136,10 +136,14 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
 
         var secondary = ThemeBrush("TextFillColorSecondaryBrush");
         var tertiary = ThemeBrush("TextFillColorTertiaryBrush");
+        var lang = NativeSyntaxHighlighter.DetectLanguage(_filePath);
+        var palette = new SyntaxPalette(ActualTheme == ElementTheme.Dark);
+        ActualThemeChanged += (_, _) => palette.ApplyTheme(ActualTheme == ElementTheme.Dark);
 
         var bar = new Grid
         {
-            Padding = new Thickness(14, 6, 14, 6),
+            Height = 40,
+            Padding = new Thickness(16, 0, 14, 0),
             Background = ThemeBrush("LayerFillColorDefaultBrush"),
             BorderBrush = ThemeBrush("DividerStrokeColorDefaultBrush"),
             BorderThickness = new Thickness(0, 0, 0, 1)
@@ -148,30 +152,41 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var metaPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, VerticalAlignment = VerticalAlignment.Center };
-        metaPanel.Children.Add(new TextBlock { Text = $"编码: {preview.Encoding}", FontSize = 12, Foreground = secondary });
-        metaPanel.Children.Add(new TextBlock { Text = $"行数: {preview.LineCount:N0}", FontSize = 12, Foreground = secondary });
-        metaPanel.Children.Add(new TextBlock { Text = $"大小: {preview.TotalBytes:N0} B", FontSize = 12, Foreground = secondary });
+        var langLabel = lang.Id == "plain" ? L.S("纯文本", "Plain Text") : lang.DisplayName;
+        metaPanel.Children.Add(new TextBlock { Text = L.S($"语言: {langLabel}", $"Language: {langLabel}"), FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = ThemeBrush("AccentTextFillColorPrimaryBrush"), VerticalAlignment = VerticalAlignment.Center });
+        metaPanel.Children.Add(new TextBlock { Text = L.S($"编码: {preview.Encoding}", $"Encoding: {preview.Encoding}"), FontSize = 12, Foreground = secondary, VerticalAlignment = VerticalAlignment.Center });
+        metaPanel.Children.Add(new TextBlock { Text = L.S($"行数: {preview.LineCount:N0}", $"Lines: {preview.LineCount:N0}"), FontSize = 12, Foreground = secondary, VerticalAlignment = VerticalAlignment.Center });
+        metaPanel.Children.Add(new TextBlock { Text = L.S($"大小: {preview.TotalBytes:N0} B", $"Size: {preview.TotalBytes:N0} B"), FontSize = 12, Foreground = secondary, VerticalAlignment = VerticalAlignment.Center });
         if (preview.IsTruncated)
         {
-            metaPanel.Children.Add(new TextBlock { Text = "仅预览前 1 MB", FontSize = 12, Foreground = ThemeBrush("SystemFillColorCautionBrush") });
+            metaPanel.Children.Add(new TextBlock { Text = L.S("仅预览前 1 MB", "First 1 MB only"), FontSize = 12, Foreground = ThemeBrush("SystemFillColorCautionBrush"), VerticalAlignment = VerticalAlignment.Center });
         }
 
         var findBox = new AutoSuggestBox
         {
-            PlaceholderText = "查找文本… (Ctrl+F)",
+            PlaceholderText = L.S("查找文本… (Ctrl+F)", "Find text… (Ctrl+F)"),
             QueryIcon = new SymbolIcon(Symbol.Find),
-            Width = 220
+            Width = 220,
+            VerticalAlignment = VerticalAlignment.Center
         };
         _rawFindBox = findBox;
         var matchInfo = new TextBlock { FontSize = 12, Foreground = secondary, VerticalAlignment = VerticalAlignment.Center };
-        var prevBtn = new Button { Content = "上一个", Visibility = Visibility.Collapsed };
-        var nextBtn = new Button { Content = "下一个", Visibility = Visibility.Collapsed };
+        var prevBtn = new Button { Content = L.S("上一个", "Prev"), Height = 32, Padding = new Thickness(10, 0, 10, 0), Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center };
+        var nextBtn = new Button { Content = L.S("下一个", "Next"), Height = 32, Padding = new Thickness(10, 0, 10, 0), Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center };
+        var copyAllBtn = new Button { Content = L.S("复制全文", "Copy All"), Height = 32, Padding = new Thickness(10, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+        copyAllBtn.Click += (_, _) =>
+        {
+            var dp = new DataPackage();
+            dp.SetText(preview.Text);
+            Clipboard.SetContent(dp);
+        };
 
         var findPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
         findPanel.Children.Add(findBox);
         findPanel.Children.Add(matchInfo);
         findPanel.Children.Add(prevBtn);
         findPanel.Children.Add(nextBtn);
+        findPanel.Children.Add(copyAllBtn);
 
         Grid.SetColumn(metaPanel, 0);
         Grid.SetColumn(findPanel, 1);
@@ -185,14 +200,15 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
         var list = new ListView
         {
             SelectionMode = ListViewSelectionMode.Single,
-            Padding = new Thickness(8)
+            Padding = new Thickness(4, 6, 8, 6)
         };
 
         int cap = Math.Min(lines.Length, 4000);
+        var tokenized = NativeSyntaxHighlighter.TokenizeLines(lines, cap, lang);
         for (int i = 0; i < cap; i++)
         {
             var row = new Grid();
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(56) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
             var num = new TextBlock
@@ -202,16 +218,18 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
                 FontSize = 12,
                 Foreground = tertiary,
                 HorizontalTextAlignment = TextAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 12, 0)
             };
             var code = new TextBlock
             {
-                Text = lines[i],
                 FontFamily = _monoFont,
                 FontSize = 12.5,
+                VerticalAlignment = VerticalAlignment.Center,
                 IsTextSelectionEnabled = true,
                 TextWrapping = TextWrapping.NoWrap
             };
+            NativeSyntaxHighlighter.PopulateInlines(code.Inlines, tokenized[i], palette);
             Grid.SetColumn(num, 0); Grid.SetColumn(code, 1);
             row.Children.Add(num); row.Children.Add(code);
             list.Items.Add(new ListViewItem { Content = row, MinHeight = 20, Padding = new Thickness(0) });

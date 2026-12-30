@@ -169,7 +169,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $buildArm64 = ($Arch -eq 'All' -or $Arch -eq 'ARM64')
 $buildX64 = ($Arch -eq 'All' -or $Arch -eq 'x64')
-$buildX86 = ($Arch -eq 'All' -or $Arch -eq 'x86')
+$buildX86 = ($Arch -eq 'x86')
 
 if ($buildArm64) {
     $pubDir = "$PSScriptRoot\ShorePrismApp\bin\ARM64\Release\net10.0-windows10.0.19041.0\win-arm64\publish"

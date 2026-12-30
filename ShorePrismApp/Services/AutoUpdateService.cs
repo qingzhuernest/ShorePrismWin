@@ -13,7 +13,8 @@ namespace ShorePrismApp.Services;
 public sealed record AppPreferences(
     string Theme = "Default",
     bool AutoCheckUpdates = true,
-    string UpdateRepo = "qingzhuernest/ShorePrismWin"
+    string UpdateRepo = "qingzhuernest/ShorePrismWin",
+    string Language = "auto"
 );
 
 public sealed record UpdateCheckResult(
@@ -37,7 +38,7 @@ public sealed record UpdateCheckResult(
 /// </summary>
 public static class AutoUpdateService
 {
-    public const string CurrentVersion = "2.4.1";
+    public const string CurrentVersion = "2.4.2";
 
     private static readonly string AppDataDir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

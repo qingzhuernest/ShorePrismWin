@@ -16,8 +16,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("ShorePrism for Windows Installer")]
 [assembly: AssemblyProduct("ShorePrism")]
 [assembly: AssemblyCompany("Markshore")]
-[assembly: AssemblyVersion("2.4.1.0")]
-[assembly: AssemblyFileVersion("2.4.1.0")]
+[assembly: AssemblyVersion("2.4.2.0")]
+[assembly: AssemblyFileVersion("2.4.2.0")]
 
 namespace ShorePrismInstaller
 {
@@ -39,6 +39,9 @@ namespace ShorePrismInstaller
 
         [DllImport("kernel32.dll", SetLastError = true)]
         public static extern bool IsWow64Process2(IntPtr hProcess, out ushort processMachine, out ushort nativeMachine);
+
+        [DllImport("shell32.dll")]
+        public static extern void SHChangeNotify(int wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);
 
         [DllImport("Cabinet.dll", SetLastError = true)]
         public static extern bool CreateDecompressor(uint algorithm, IntPtr allocRoutines, out IntPtr handle);
@@ -286,7 +289,7 @@ namespace ShorePrismInstaller
                         if (uk != null)
                         {
                             uk.SetValue("DisplayName", "ShorePrism", RegistryValueKind.String);
-                            uk.SetValue("DisplayVersion", "2.4.1", RegistryValueKind.String);
+                            uk.SetValue("DisplayVersion", "2.4.2", RegistryValueKind.String);
                             uk.SetValue("Publisher", "Markshore", RegistryValueKind.String);
                             uk.SetValue("DisplayIcon", icoPath, RegistryValueKind.String);
                             uk.SetValue("InstallLocation", installDir, RegistryValueKind.String);
@@ -341,6 +344,59 @@ namespace ShorePrismInstaller
                             }
                         }
                     }
+
+                    using (RegistryKey bg = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Directory\Background\shell\ShorePrism"))
+                    {
+                        if (bg != null) { bg.SetValue("", "用 ShorePrism 打开此文件夹", RegistryValueKind.String); bg.SetValue("Icon", icoPath, RegistryValueKind.String); }
+                    }
+                    using (RegistryKey bgc = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Directory\Background\shell\ShorePrism\command"))
+                    {
+                        if (bgc != null) bgc.SetValue("", "\"" + targetExe + "\" \"%V\"", RegistryValueKind.String);
+                    }
+
+                    // Register Applications\ShorePrism.exe & OpenWithProgids so ShorePrism appears directly in Win11 top-level "打开方式"
+                    using (RegistryKey appK = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\ShorePrism.exe"))
+                    {
+                        if (appK != null) appK.SetValue("FriendlyAppName", "ShorePrism", RegistryValueKind.String);
+                    }
+                    using (RegistryKey appIco = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\ShorePrism.exe\DefaultIcon"))
+                    {
+                        if (appIco != null) appIco.SetValue("", icoPath, RegistryValueKind.String);
+                    }
+                    using (RegistryKey appCmd = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\ShorePrism.exe\shell\open\command"))
+                    {
+                        if (appCmd != null) appCmd.SetValue("", "\"" + targetExe + "\" \"%1\"", RegistryValueKind.String);
+                    }
+                    using (RegistryKey pid = Registry.CurrentUser.CreateSubKey(@"Software\Classes\ShorePrism.File"))
+                    {
+                        if (pid != null) pid.SetValue("", "ShorePrism 文档", RegistryValueKind.String);
+                    }
+                    using (RegistryKey pidIco = Registry.CurrentUser.CreateSubKey(@"Software\Classes\ShorePrism.File\DefaultIcon"))
+                    {
+                        if (pidIco != null) pidIco.SetValue("", icoPath, RegistryValueKind.String);
+                    }
+                    using (RegistryKey pidCmd = Registry.CurrentUser.CreateSubKey(@"Software\Classes\ShorePrism.File\shell\open\command"))
+                    {
+                        if (pidCmd != null) pidCmd.SetValue("", "\"" + targetExe + "\" \"%1\"", RegistryValueKind.String);
+                    }
+                    string[] exts = new string[] {
+                        ".pdf",".md",".markdown",".txt",".log",".json",".jsonl",".csv",".tsv",".xml",".yaml",".yml",".toml",".ini",
+                        ".docx",".xlsx",".pptx",".odt",".ods",".odp",".rtf",".epub",".eml",".ipynb",".svg",
+                        ".png",".jpg",".jpeg",".webp",".gif",".bmp",".tif",".tiff",".ico",".zip",".tar",".gz",".7z",".rar",
+                        ".sqlite",".sqlite3",".db",".ttf",".otf",".diff",".patch",".srt",".vtt",".lrc",".pem",".crt",".cer",".jwt",".spvault"
+                    };
+                    using (RegistryKey stK = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Applications\ShorePrism.exe\SupportedTypes"))
+                    {
+                        foreach (string ex in exts)
+                        {
+                            if (stK != null) stK.SetValue(ex, "", RegistryValueKind.String);
+                            using (RegistryKey owp = Registry.CurrentUser.CreateSubKey(@"Software\Classes\" + ex + @"\OpenWithProgids"))
+                            {
+                                if (owp != null) owp.SetValue("ShorePrism.File", "", RegistryValueKind.String);
+                            }
+                        }
+                    }
+                    try { NativeInterop.SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); } catch { }
                 }
 
                 if (onProgress != null) onProgress(100, "ShorePrism 安装完成！");
@@ -479,7 +535,7 @@ namespace ShorePrismInstaller
                 "x64";
 #endif
             Label subLbl = new Label();
-            subLbl.Text = string.Format("版本 2.4.1 ({0}) · 本地全格式文件查看与离线工具箱", archLabel);
+            subLbl.Text = string.Format("版本 2.4.2 ({0}) · 本地全格式文件查看与离线工具箱", archLabel);
             subLbl.Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Regular);
             subLbl.ForeColor = Color.FromArgb(96, 96, 96);
             subLbl.AutoSize = true;

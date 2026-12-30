@@ -10,8 +10,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("ShorePrism Uninstaller")]
 [assembly: AssemblyProduct("ShorePrism")]
 [assembly: AssemblyCompany("Markshore")]
-[assembly: AssemblyVersion("2.4.1.0")]
-[assembly: AssemblyFileVersion("2.4.1.0")]
+[assembly: AssemblyVersion("2.4.2.0")]
+[assembly: AssemblyFileVersion("2.4.2.0")]
 
 namespace ShorePrismInstaller
 {
@@ -88,7 +88,9 @@ namespace ShorePrismInstaller
                     @"Software\Microsoft\Windows\CurrentVersion\App Paths\ShorePrism.exe",
                     @"Software\Classes\*\shell\ShorePrism",
                     @"Software\Classes\Directory\shell\ShorePrism",
-                    @"Software\Classes\Directory\Background\shell\ShorePrism"
+                    @"Software\Classes\Directory\Background\shell\ShorePrism",
+                    @"Software\Classes\Applications\ShorePrism.exe",
+                    @"Software\Classes\ShorePrism.File"
                 };
                 foreach (string rk in regKeys)
                 {

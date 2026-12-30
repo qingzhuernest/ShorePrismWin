@@ -52,6 +52,7 @@ public sealed partial class MainWindow : Window
         catch { }
 
         var savedPrefs = AutoUpdateService.LoadPreferences();
+        L.Initialize(savedPrefs.Language);
         RootGrid.RequestedTheme = AutoUpdateService.ParseTheme(savedPrefs.Theme);
 
         _toolsView = new ToolsView(() => WindowNative.GetWindowHandle(this), OpenPath);
@@ -62,6 +63,9 @@ public sealed partial class MainWindow : Window
             RootGrid.RequestedTheme = theme;
         });
         SettingsPageHost.Children.Add(_settingsView);
+
+        L.LanguageChanged += OnLanguageChanged;
+        ApplyLocalization();
 
         SetupKeyboardAccelerators();
         RefreshRecentList();
@@ -150,6 +154,96 @@ public sealed partial class MainWindow : Window
 
     private TabViewItem? CurrentTabItem => MainTabView.SelectedItem as TabViewItem;
     private OpenTabViewModel? CurrentTab => CurrentTabItem is not null && _tabMap.TryGetValue(CurrentTabItem, out var vm) ? vm : null;
+
+    private void QuickLangMenuBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var nextMode = L.IsChinese ? "en" : "zh";
+        var cur = AutoUpdateService.LoadPreferences();
+        AutoUpdateService.SavePreferences(cur with { Language = nextMode });
+        L.SetMode(nextMode, notify: true);
+    }
+
+    private void OnLanguageChanged()
+    {
+        ApplyLocalization();
+        _settingsView.Rebuild();
+        if (CurrentTabItem is not null && CurrentTab is not null)
+        {
+            RenderTabContent(CurrentTabItem, CurrentTab);
+        }
+        else
+        {
+            SyncChromeForTab(null);
+        }
+    }
+
+    private void ApplyLocalization()
+    {
+        NavHomeItem.Content = L.S("首页", "Home");
+        NavViewerItem.Content = L.S("查看器", "Viewer");
+        NavToolsHeader.Content = L.S("工具", "Tools");
+        NavToolPdfItem.Content = L.S("PDF 转换", "PDF Tools");
+        NavToolArchiveItem.Content = L.S("压缩与解压", "Archive");
+        NavToolConvertItem.Content = L.S("图片与表格", "Image & Table");
+        NavToolVaultItem.Content = L.S("加密保险库", "Crypto Vault");
+        NavToolHashItem.Content = L.S("哈希校验", "Hash & Verify");
+        NavToolDiffItem.Content = L.S("双文件对比", "File Diff");
+        if (NavView.SettingsItem is NavigationViewItem si) si.Content = L.S("设置", "Settings");
+
+        HomeSubtitleText.Text = L.S(
+            "本地全格式文件查看与桌面工具箱。支持文档、表格、数据库、归档、代码、媒体及二进制离线查看，并提供 PDF 转换、表格导出、压缩解压与文件加密等本地能力。",
+            "Offline universal file viewer and desktop toolkit. Inspect documents, tables, databases, archives, source code, media, and binaries locally with built-in PDF conversion, archiving, and encryption.");
+        HomeQuickActionsHeader.Text = L.S("快捷操作", "Quick Actions");
+        QuickOpenFileTitle.Text = L.S("打开文件", "Open File");
+        QuickOpenFileDesc.Text = L.S("预览任意本地文件 (Ctrl+O)", "Preview any local file (Ctrl+O)");
+        QuickOpenFolderTitle.Text = L.S("打开文件夹", "Open Folder");
+        QuickOpenFolderDesc.Text = L.S("层级目录树浏览 (Ctrl+Shift+O)", "Browse directory tree (Ctrl+Shift+O)");
+        QuickPdfTitle.Text = L.S("PDF 转换", "PDF Tools");
+        QuickPdfDesc.Text = L.S("PDF 转表格/Word · 合并与拆分", "PDF to Excel/Word · Merge & Split");
+        QuickArchiveTitle.Text = L.S("压缩与解压", "Archive");
+        QuickArchiveDesc.Text = L.S("打包 ZIP 或提取常见归档", "Pack ZIP or extract archives");
+        QuickConvertTitle.Text = L.S("图片与表格", "Image & Table");
+        QuickConvertDesc.Text = L.S("批量图片互转 · CSV 转 Excel", "Batch images · CSV to Excel");
+        QuickVaultTitle.Text = L.S("加密保险库", "Crypto Vault");
+        QuickVaultDesc.Text = L.S("口令 + 密钥文件 AES-256 加密", "Passphrase + keyfile AES-256");
+
+        HomeFormatsHeader.Text = L.S("支持格式", "Supported Formats");
+        FmtDocTitle.Text = L.S("文档与电子书", "Documents & E-Books");
+        FmtDocDesc.Text = L.S("PDF（原生阅读/OCR/转 Word）、DOCX/XLSX/PPTX、ODT/ODS/ODP、EPUB、EML、Markdown、HTML", "PDF (Reader/OCR/to Word), DOCX/XLSX/PPTX, ODT/ODS/ODP, EPUB, EML, Markdown, HTML");
+        FmtDataTitle.Text = L.S("表格、数据库与代码", "Tables, Databases & Code");
+        FmtDataDesc.Text = L.S("SQLite 3（SQL 控制台/导出 Excel）、CSV/TSV/JSONL（筛选/排序/统计）、Jupyter (.ipynb)、SVG、语法高亮源码", "SQLite 3 (SQL Console/Export Excel), CSV/TSV/JSONL, Jupyter (.ipynb), SVG, Syntax-Highlighted Code");
+        FmtBinTitle.Text = L.S("归档、加密与二进制", "Archives, Vaults & Binaries");
+        FmtBinDesc.Text = L.S("ZIP/ZIP64、TAR/GZ、7z、RAR、.spvault/.mvenc 加密容器、Windows PE/ELF/Mach-O/WASM 反汇编与 Hex", "ZIP/ZIP64, TAR/GZ, 7z, RAR, .spvault/.mvenc Vaults, PE/ELF/Mach-O/WASM Disassembly & Hex");
+        FmtMediaTitle.Text = L.S("图像与音视频", "Images, Fonts & Media");
+        FmtMediaDesc.Text = L.S("PNG、JPEG、WebP、GIF、BMP、ICO、TIFF、TTF/OTF 字体、MP4、MOV、MP3、WAV、FLAC 等", "PNG, JPEG, WebP, GIF, BMP, ICO, TIFF, TTF/OTF Fonts, MP4, MOV, MP3, WAV, FLAC");
+
+        HomeRecentHeader.Text = L.S("最近打开", "Recent Files");
+        ClearRecentBtn.Content = L.S("清除列表", "Clear");
+        EmptyRecentText.Text = L.S("暂无记录。打开或拖入文件后将显示在这里。", "No recent files yet. Open or drop files here.");
+
+        EmptyViewerTitle.Text = L.S("当前没有打开的文件", "No Open Files");
+        EmptyViewerSub.Text = L.S("点击下方按钮或直接将文件拖入窗口即可查看", "Choose a file below or drag and drop into this window");
+        EmptyOpenFileBtn.Content = L.S("打开文件", "Open File");
+        EmptyOpenFolderBtn.Content = L.S("打开文件夹", "Open Folder");
+
+        OpenBtnText.Text = L.S("打开", "Open");
+        MenuOpenFileItem.Text = L.S("打开文件…", "Open File…");
+        MenuOpenFolderItem.Text = L.S("打开文件夹…", "Open Folder…");
+        MenuOpenPathItem.Text = L.S("按路径打开…", "Open Path…");
+        MenuPasteOpenItem.Text = L.S("粘贴剪贴板打开", "Open from Clipboard");
+        ModeRenderedBtnText.Text = L.S("预览", "Preview");
+        ExitHexBtnText.Text = L.S("返回预览", "Back to Preview");
+        InspectorBtnText.Text = L.S("信息", "Inspector");
+
+        HexMenuBtn.Text = L.S("以十六进制查看", "View as Hex");
+        WebSandboxBtn.Text = L.S("网页视图", "Web View");
+        HashFileMenuBtn.Text = L.S("计算文件哈希", "Compute File Hash");
+        DiffFileMenuBtn.Text = L.S("作为对比基准文件…", "Compare with Another File…");
+        RevealBtn.Text = L.S("在资源管理器中显示", "Show in Explorer");
+        CopyPathBtn.Text = L.S("复制文件路径", "Copy File Path");
+        RefreshBtn.Text = L.S("重新加载", "Reload");
+        QuickLangMenuBtn.Text = L.IsChinese ? "Switch to English" : "切换为简体中文";
+    }
 
     private void AppTitleBar_PaneToggleRequested(TitleBar sender, object args)
     {
@@ -476,7 +570,7 @@ public sealed partial class MainWindow : Window
             ModeRenderedBtn.Visibility = Visibility.Visible;
             ModeSourceBtn.Visibility = Visibility.Visible;
             ExitHexBtn.Visibility = Visibility.Collapsed;
-            ModeSourceBtn.Label = insp.IsZipContainer ? "包结构" : "源码";
+            ModeSourceBtnText.Text = insp.IsZipContainer ? L.S("包结构", "Package") : L.S("源码", "Source");
             ModeRenderedBtn.IsChecked = vm.ViewMode != UniversalViewMode.Source;
             ModeSourceBtn.IsChecked = vm.ViewMode == UniversalViewMode.Source;
         }
@@ -493,19 +587,19 @@ public sealed partial class MainWindow : Window
         // Context-specific primary action button ONLY when a dedicated domain tool exists
         string? dedicatedToolLabel = insp.RecommendedRoute switch
         {
-            "pdf" => "PDF 转换工具",
-            "archive" => "解压此归档",
-            "package" => "压缩此文件夹",
-            "image" => "图片格式转换",
-            "vault" => "加密 / 解密",
-            "structuredText" when insp.FileExtension is "csv" or "tsv" or "jsonl" or "ndjson" => "表格转 Excel",
+            "pdf" => L.S("PDF 转换工具", "PDF Tools"),
+            "archive" => L.S("解压此归档", "Extract Archive"),
+            "package" => L.S("压缩此文件夹", "Zip Folder"),
+            "image" => L.S("图片格式转换", "Convert Image"),
+            "vault" => L.S("加密 / 解密", "Encrypt / Decrypt"),
+            "structuredText" when insp.FileExtension is "csv" or "tsv" or "jsonl" or "ndjson" => L.S("表格转 Excel", "Export Excel"),
             _ => null
         };
 
         if (dedicatedToolLabel is not null)
         {
             PrimaryToolSep.Visibility = Visibility.Visible;
-            CurrentFileToolBtn.Label = dedicatedToolLabel;
+            CurrentFileToolBtnText.Text = dedicatedToolLabel;
             CurrentFileToolBtn.Visibility = Visibility.Visible;
         }
         else
