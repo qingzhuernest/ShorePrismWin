@@ -32,9 +32,9 @@ if ($buildArm64) {
     if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
     Pop-Location
 
-    Write-Host "[ARM64 3/3] Building WinUI 3 ARM64 App (ShorePrism.exe)..." -ForegroundColor Cyan
+    Write-Host "[ARM64 3/3] Publishing trimmed WinUI 3 ARM64 App (ShorePrism.exe)..." -ForegroundColor Cyan
     Push-Location "$PSScriptRoot\ShorePrismApp"
-    & $dotnet build -c Release -p:Platform=ARM64
+    & $dotnet publish -c Release -p:Platform=ARM64
     if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
     Pop-Location
 }
@@ -72,9 +72,9 @@ if ($buildX64) {
     if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
     Pop-Location
 
-    Write-Host "[x64 3/3] Building WinUI 3 x64 App (ShorePrism.exe)..." -ForegroundColor Cyan
+    Write-Host "[x64 3/3] Publishing trimmed WinUI 3 x64 App (ShorePrism.exe)..." -ForegroundColor Cyan
     Push-Location "$PSScriptRoot\ShorePrismApp"
-    & $dotnet build -c Release -p:Platform=x64
+    & $dotnet publish -c Release -p:Platform=x64
     if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
     Pop-Location
 }

@@ -31,13 +31,13 @@ public sealed record UpdateCheckResult(
 /// <summary>
 /// Native GitHub Releases Auto-Updater & Preferences Manager:
 /// - Persists theme & auto-update toggle in %LOCALAPPDATA%\ShorePrism\settings.json
-/// - Queries GitHub Releases API for architecture-matched portable ZIP (win-arm64 or win-x64)
+/// - Queries GitHub Releases API for architecture-matched Setup.exe (preferred, smaller LZMS package) or portable ZIP
 /// - Verifies downloaded package against SHA-256 (GitHub asset digest or SHA256SUMS.txt)
-/// - Stages update in %TEMP% and performs hot-swap self-restart via detached helper script
+/// - Performs silent in-place upgrade & self-restart via ShorePrism-Setup-{arch}.exe /SILENT /RESTART
 /// </summary>
 public static class AutoUpdateService
 {
-    public const string CurrentVersion = "2.4.0";
+    public const string CurrentVersion = "2.4.1";
 
     private static readonly string AppDataDir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -118,8 +118,10 @@ public static class AutoUpdateService
         var body = root.TryGetProperty("body", out var bEl) ? (bEl.GetString() ?? "") : "";
 
         bool isArm64 = RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
-        string expectedAsset = isArm64 ? "ShorePrism-win-arm64-portable.zip" : "ShorePrism-win-x64-portable.zip";
+        string preferredSetup = isArm64 ? "ShorePrism-Setup-arm64.exe" : "ShorePrism-Setup-x64.exe";
+        string fallbackZip = isArm64 ? "ShorePrism-win-arm64-portable.zip" : "ShorePrism-win-x64-portable.zip";
 
+        string chosenAsset = "";
         string downloadUrl = "";
         long sizeBytes = 0;
         string? expectedSha256 = null;
@@ -127,38 +129,41 @@ public static class AutoUpdateService
 
         if (root.TryGetProperty("assets", out var assetsEl) && assetsEl.ValueKind == JsonValueKind.Array)
         {
-            foreach (var asset in assetsEl.EnumerateArray())
+            foreach (var candidate in new[] { preferredSetup, fallbackZip })
             {
-                var name = asset.TryGetProperty("name", out var nEl) ? (nEl.GetString() ?? "") : "";
-                var url = asset.TryGetProperty("browser_download_url", out var uEl) ? (uEl.GetString() ?? "") : "";
-
-                if (string.Equals(name, expectedAsset, StringComparison.OrdinalIgnoreCase))
+                foreach (var asset in assetsEl.EnumerateArray())
                 {
-                    downloadUrl = url;
-                    if (asset.TryGetProperty("size", out var sEl) && sEl.TryGetInt64(out var sz)) sizeBytes = sz;
-                    if (asset.TryGetProperty("digest", out var dEl))
+                    var name = asset.TryGetProperty("name", out var nEl) ? (nEl.GetString() ?? "") : "";
+                    var url = asset.TryGetProperty("browser_download_url", out var uEl) ? (uEl.GetString() ?? "") : "";
+                    if (string.Equals(name, "SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase))
+                        sumsUrl = url;
+
+                    if (string.Equals(name, candidate, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(url))
                     {
-                        var dig = dEl.GetString() ?? "";
-                        if (dig.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
-                            expectedSha256 = dig[7..].Trim().ToLowerInvariant();
+                        chosenAsset = name;
+                        downloadUrl = url;
+                        if (asset.TryGetProperty("size", out var sEl) && sEl.TryGetInt64(out var sz)) sizeBytes = sz;
+                        if (asset.TryGetProperty("digest", out var dEl))
+                        {
+                            var dig = dEl.GetString() ?? "";
+                            if (dig.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+                                expectedSha256 = dig[7..].Trim().ToLowerInvariant();
+                        }
+                        break;
                     }
                 }
-                else if (string.Equals(name, "SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase))
-                {
-                    sumsUrl = url;
-                }
+                if (!string.IsNullOrEmpty(downloadUrl)) break;
             }
         }
 
         bool isNewer = IsNewerVersion(cleanLatest, CurrentVersion) && !string.IsNullOrEmpty(downloadUrl);
 
-        // Fallback: fetch SHA256SUMS.txt if GitHub asset digest wasn't populated
         if (isNewer && string.IsNullOrEmpty(expectedSha256) && !string.IsNullOrEmpty(sumsUrl))
         {
             try
             {
                 var sumsText = await Http.GetStringAsync(sumsUrl, ct);
-                expectedSha256 = ParseSha256FromSums(sumsText, expectedAsset);
+                expectedSha256 = ParseSha256FromSums(sumsText, chosenAsset);
             }
             catch { }
         }
@@ -167,7 +172,7 @@ public static class AutoUpdateService
             isNewer,
             CurrentVersion,
             string.IsNullOrEmpty(cleanLatest) ? CurrentVersion : cleanLatest,
-            expectedAsset,
+            chosenAsset,
             downloadUrl,
             sizeBytes,
             expectedSha256,
@@ -201,7 +206,7 @@ public static class AutoUpdateService
         return null;
     }
 
-    // MARK: 3. Download, Verify SHA-256, Stage & Hot-Swap Self-Restart
+    // MARK: 3. Download, Verify SHA-256 & Apply Silent Update
 
     public static async Task DownloadAndApplyUpdateAsync(
         UpdateCheckResult update,
@@ -213,7 +218,7 @@ public static class AutoUpdateService
 
         var workDir = Path.Combine(Path.GetTempPath(), $"ShorePrismUpdate_{Guid.NewGuid():N}");
         Directory.CreateDirectory(workDir);
-        var zipPath = Path.Combine(workDir, update.AssetName);
+        var pkgPath = Path.Combine(workDir, update.AssetName);
 
         using var dlClient = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
         dlClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ShorePrism-Windows", CurrentVersion));
@@ -224,7 +229,7 @@ public static class AutoUpdateService
             resp.EnsureSuccessStatusCode();
             long total = resp.Content.Headers.ContentLength ?? update.SizeBytes;
             await using var netStream = await resp.Content.ReadAsStreamAsync(ct);
-            await using var outFs = File.Create(zipPath);
+            await using var outFs = File.Create(pkgPath);
 
             var buffer = new byte[128 * 1024];
             long received = 0;
@@ -252,7 +257,7 @@ public static class AutoUpdateService
             progress?.Report("正在校验安装包 SHA-256 完整性...");
             string actualHash = await Task.Run(() =>
             {
-                using var fs = File.OpenRead(zipPath);
+                using var fs = File.OpenRead(pkgPath);
                 return Convert.ToHexString(SHA256.HashData(fs)).ToLowerInvariant();
             }, ct);
 
@@ -263,11 +268,30 @@ public static class AutoUpdateService
             }
         }
 
+        var appDir = AppContext.BaseDirectory.TrimEnd('\\', '/');
+        int currentPid = Environment.ProcessId;
+        bool needsElevation = NeedsElevationForDirectory(appDir);
+
+        // Path A: Native Setup.exe silent in-place upgrade
+        if (pkgPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            progress?.Report("正在启动静默升级并重启应用...");
+            var psi = new ProcessStartInfo(pkgPath)
+            {
+                Arguments = $"/SILENT /WAITPID={currentPid} /DIR=\"{appDir}\" /RESTART",
+                UseShellExecute = true
+            };
+            if (needsElevation) psi.Verb = "runas";
+            Process.Start(psi);
+            Application.Current.Exit();
+            return;
+        }
+
+        // Path B: Portable ZIP fallback
         progress?.Report("正在解包准备热更新...");
         var extractDir = Path.Combine(workDir, "staged");
-        await Task.Run(() => ZipFile.ExtractToDirectory(zipPath, extractDir, overwriteFiles: true), ct);
+        await Task.Run(() => ZipFile.ExtractToDirectory(pkgPath, extractDir, overwriteFiles: true), ct);
 
-        // Unwrap top-level folder inside portable ZIP (e.g. ShorePrism-win-x64\ShorePrism.exe)
         string payloadDir = extractDir;
         if (!File.Exists(Path.Combine(payloadDir, "ShorePrism.exe")))
         {
@@ -281,10 +305,7 @@ public static class AutoUpdateService
             throw new InvalidDataException("更新包结构异常，未找到 ShorePrism.exe。");
         }
 
-        var appDir = AppContext.BaseDirectory.TrimEnd('\\', '/');
-        int currentPid = Environment.ProcessId;
         var scriptPath = Path.Combine(workDir, "apply-update.ps1");
-
         string psScript = $$"""
             $ErrorActionPreference = 'SilentlyContinue'
             Wait-Process -Id {{currentPid}} -Timeout 25
@@ -307,16 +328,15 @@ public static class AutoUpdateService
 
         await File.WriteAllTextAsync(scriptPath, psScript, new UTF8Encoding(true), ct);
 
-        bool needsElevation = NeedsElevationForDirectory(appDir);
-        var psi = new ProcessStartInfo("powershell.exe")
+        var psPsi = new ProcessStartInfo("powershell.exe")
         {
             Arguments = $"-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \"{scriptPath}\"",
             UseShellExecute = needsElevation,
             CreateNoWindow = !needsElevation
         };
-        if (needsElevation) psi.Verb = "runas";
+        if (needsElevation) psPsi.Verb = "runas";
 
-        Process.Start(psi);
+        Process.Start(psPsi);
         Application.Current.Exit();
     }
 

@@ -1,6 +1,6 @@
-# ShorePrism for Windows (v2.4.0)
+# ShorePrism for Windows (v2.4.1)
 
-面向 Windows 11 的本地全格式文件查看与离线工具箱，采用 **WinUI 3 (Fluent 2 / Windows App SDK 1.8)** 界面层 + **Swift 6.4 原生动态库 (`MarkViewWinCore.dll`)** 双引擎架构，支持 **x64 (`win-x64`)** 与 **ARM64 (`win-arm64`)** 双架构免安装便携分发。
+面向 Windows 11 的本地全格式文件查看与离线工具箱，采用 **WinUI 3 (Fluent 2 / Windows App SDK 1.8)** 界面层 + **Swift 6.4 原生动态库 (`MarkViewWinCore.dll`)** 双引擎架构，提供双击直装的 **`ShorePrism-Setup-x64.exe` / `ShorePrism-Setup-arm64.exe` 单文件图形安装程序**（内置系统级 `LZMS` 固实压缩与 `SHA-256` 校验，无需目标电脑预先安装任何运行库）。
 
 所有文件解析、PDF 转换、表格处理、数据库查询、压缩解压、哈希校验与流式加密均在本地离线完成，不上传任何文件内容。
 
@@ -54,8 +54,11 @@ ShorePrismWin/
 │   │   ├── ToolsView.cs                    # 桌面工具箱（PDF 转换合并拆分、压缩解压、图片表格编码转换、保险库、哈希比对、双文件对比）
 │   │   └── WebSandboxView.cs               # 按需加载、关闭即销毁的离线 WebView2 兜底引擎
 │   └── Resources/WebSandbox/        # 内置离线兜底静态资源
-├── build.ps1                        # 一键编译并运行 ARM64 / x64 Swift 内核测试与 WinUI 3 应用
-└── package-portable.ps1             # 一键打包并校验 PE 架构门禁，输出 x64 与 ARM64 免安装 ZIP
+├── installer/                       # Windows 原生图形化单文件安装向导与卸载程序
+│   ├── ShorePrismSetup.cs                  # LZMS 固实自解压图形化安装/静默热升级程序
+│   └── ShorePrismUninstall.cs              # 系统「已安装的应用」标准卸载程序 (Uninstall.exe)
+├── build.ps1                        # 一键编译并运行 ARM64 / x64 Swift 内核测试与裁剪发布
+└── package-portable.ps1             # 一键裁剪打包，输出 Setup 单文件安装器与绿色便携包
 ```
 
 ---
@@ -99,10 +102,11 @@ ShorePrismWin/
 .\build.ps1 -Arch ARM64
 ```
 
-### 一键生成免安装绿色便携包
+### 一键生成单文件安装程序与便携包
 ```powershell
 .\package-portable.ps1 -Arch All
 ```
 输出产物位于 `dist\`：
-- `dist\ShorePrism-win-x64-portable.zip`（静态链接 Swift 6.4 标准库与 Foundation，自带 .NET 10、Windows App SDK 与 VC++ CRT，目标 x64 电脑解压即用）
-- `dist\ShorePrism-win-arm64-portable.zip`（原生 Windows ARM64 绿色便携包）
+- `dist\ShorePrism-Setup-x64.exe`（Windows x64 单文件图形安装程序，双击即可完成安装、桌面/开始菜单快捷方式、右键菜单关联与标准卸载注册）
+- `dist\ShorePrism-Setup-arm64.exe`（Windows ARM64 原生单文件图形安装程序）
+- `dist\ShorePrism-win-x64-portable.zip` / `dist\ShorePrism-win-arm64-portable.zip`（免安装绿色便携包）
