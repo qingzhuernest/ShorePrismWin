@@ -85,11 +85,11 @@ public static class DesktopCryptoVault
         IProgress<string>? progress = null)
     {
         if (string.IsNullOrEmpty(passphrase) && keyfilePaths.Count == 0)
-            throw new InvalidOperationException("请至少输入密码或选择一个密钥文件。");
+            throw new InvalidOperationException(L.S("请至少输入密码或选择一个密钥文件。", "Please enter a passphrase or select at least one keyfile."));
 
         bool isFolder = Directory.Exists(inputPath);
         if (!isFolder && !File.Exists(inputPath))
-            throw new FileNotFoundException("源文件不存在", inputPath);
+            throw new FileNotFoundException(L.S("源文件不存在", "Source file not found"), inputPath);
 
         return await Task.Run(() =>
         {
@@ -101,14 +101,14 @@ public static class DesktopCryptoVault
             {
                 if (isFolder)
                 {
-                    progress?.Report("正在打包文件夹...");
+                    progress?.Report(L.S("正在打包文件夹...", "Packing folder..."));
                     tempZip = Path.Combine(Path.GetTempPath(), $"spvault_{Guid.NewGuid():N}.zip");
                     ZipFile.CreateFromDirectory(inputPath, tempZip, CompressionLevel.Optimal, includeBaseDirectory: true, Encoding.UTF8);
                     payloadPath = tempZip;
                 }
 
                 long origSize = new FileInfo(payloadPath).Length;
-                progress?.Report("正在派生加密密钥...");
+                progress?.Report(L.S("正在派生加密密钥...", "Deriving encryption key..."));
                 var salt = RandomNumberGenerator.GetBytes(32);
                 var baseNonce = RandomNumberGenerator.GetBytes(8);
                 var key = DeriveMasterKey(passphrase, keyfilePaths, salt, DefaultRounds);
@@ -171,7 +171,7 @@ public static class DesktopCryptoVault
                     processed += read;
                     chunkIdx++;
                     int pct = origSize > 0 ? (int)(processed * 100 / origSize) : 100;
-                    progress?.Report($"正在加密 ({pct}%)...");
+                    progress?.Report(L.S($"正在加密 ({pct}%)...", $"Encrypting ({pct}%)..."));
                 }
 
                 CryptographicOperations.ZeroMemory(key);
@@ -195,7 +195,7 @@ public static class DesktopCryptoVault
         IProgress<string>? progress = null)
     {
         if (string.IsNullOrEmpty(passphrase) && keyfilePaths.Count == 0)
-            throw new InvalidOperationException("请输入密码或选择密钥文件。");
+            throw new InvalidOperationException(L.S("请输入密码或选择密钥文件。", "Please enter a passphrase or select a keyfile."));
 
         Directory.CreateDirectory(outputDir);
 
@@ -204,21 +204,21 @@ public static class DesktopCryptoVault
             using var inFs = File.OpenRead(vaultPath);
             var hdr = new byte[HeaderSize];
             if (inFs.Read(hdr, 0, HeaderSize) < HeaderSize || !hdr.AsSpan(0, 8).SequenceEqual(Magic))
-                throw new InvalidDataException("不是有效的 .spvault 加密容器。");
+                throw new InvalidDataException(L.S("不是有效的 .spvault 加密容器。", "Not a valid .spvault container."));
 
             int rounds = BinaryPrimitives.ReadInt32LittleEndian(hdr.AsSpan(16, 4));
             var salt = hdr.AsSpan(20, 32).ToArray();
             var baseNonce = hdr.AsSpan(52, 8).ToArray();
 
-            progress?.Report("正在验证密钥...");
+            progress?.Report(L.S("正在验证密钥...", "Verifying key..."));
             var key = DeriveMasterKey(passphrase, keyfilePaths, salt, rounds);
             using var aes = new AesGcm(key, 16);
 
             // Decrypt metadata chunk 0
             var lenBuf = new byte[4];
-            if (inFs.Read(lenBuf, 0, 4) < 4) throw new InvalidDataException("容器元数据损坏。");
+            if (inFs.Read(lenBuf, 0, 4) < 4) throw new InvalidDataException(L.S("容器元数据损坏。", "Vault metadata is corrupted."));
             int metaLen = BinaryPrimitives.ReadInt32LittleEndian(lenBuf);
-            if (metaLen <= 0 || metaLen > 1024 * 1024) throw new InvalidDataException("容器元数据长度异常。");
+            if (metaLen <= 0 || metaLen > 1024 * 1024) throw new InvalidDataException(L.S("容器元数据长度异常。", "Invalid vault metadata length."));
 
             var metaCipher = ReadExact(inFs, metaLen);
             var metaTag = ReadExact(inFs, 16);
@@ -229,11 +229,11 @@ public static class DesktopCryptoVault
             }
             catch (CryptographicException)
             {
-                throw new CryptographicException("解密失败：密码错误、密钥文件不匹配或文件已被篡改。");
+                throw new CryptographicException(L.S("解密失败：密码错误、密钥文件不匹配或文件已被篡改。", "Decryption failed: wrong passphrase, mismatched keyfile, or tampered vault."));
             }
 
             var meta = JsonSerializer.Deserialize<VaultMetadata>(metaPlain)
-                ?? throw new InvalidDataException("无法解析容器元数据。");
+                ?? throw new InvalidDataException(L.S("无法解析容器元数据。", "Could not parse vault metadata."));
 
             string safeName = Path.GetFileName(meta.OriginalName);
             if (string.IsNullOrWhiteSpace(safeName)) safeName = "decrypted.bin";
@@ -252,7 +252,7 @@ public static class DesktopCryptoVault
                     {
                         if (inFs.Read(lenBuf, 0, 4) < 4) break;
                         int cLen = BinaryPrimitives.ReadInt32LittleEndian(lenBuf);
-                        if (cLen < 0 || cLen > ChunkSize * 2) throw new InvalidDataException("密文分块损坏。");
+                        if (cLen < 0 || cLen > ChunkSize * 2) throw new InvalidDataException(L.S("密文分块损坏。", "Encrypted chunk is corrupted."));
 
                         var cData = ReadExact(inFs, cLen);
                         var tag = ReadExact(inFs, 16);
@@ -261,7 +261,7 @@ public static class DesktopCryptoVault
                         outFs.Write(pData, 0, cLen);
                         chunkIdx++;
                         int pct = totalBytes > 0 ? (int)(inFs.Position * 100 / totalBytes) : 100;
-                        progress?.Report($"正在解密 ({pct}%)...");
+                        progress?.Report(L.S($"正在解密 ({pct}%)...", $"Decrypting ({pct}%)..."));
                     }
                 }
 
@@ -269,7 +269,7 @@ public static class DesktopCryptoVault
 
                 if (meta.IsFolderBundle)
                 {
-                    progress?.Report("正在还原文件夹...");
+                    progress?.Report(L.S("正在还原文件夹...", "Restoring folder..."));
                     var targetDir = Path.Combine(outputDir, safeName);
                     ZipFile.ExtractToDirectory(writeTarget, outputDir, Encoding.UTF8, overwriteFiles: true);
                     return Directory.Exists(targetDir) ? targetDir : outputDir;
@@ -322,7 +322,7 @@ public static class DesktopCryptoVault
         while (off < count)
         {
             int r = s.Read(buf, off, count - off);
-            if (r == 0) throw new EndOfStreamException("文件意外截断。");
+            if (r == 0) throw new EndOfStreamException(L.S("文件意外截断。", "Unexpected end of file."));
             off += r;
         }
         return buf;

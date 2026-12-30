@@ -87,7 +87,7 @@ public sealed class PdfNativeView : Grid, IFindableView
         Spacing = 12,
         MaxWidth = 340
     };
-    private readonly PasswordBox _passwordBox = new() { PlaceholderText = "输入 PDF 打开密码..." };
+    private readonly PasswordBox _passwordBox = new() { PlaceholderText = L.S("输入 PDF 打开密码...", "Enter PDF password...") };
     private bool _suppressThumbSelection;
 
     public PdfNativeView(string filePath, Func<IntPtr> getHwnd, Action<string> onOpenPath, Action<string>? onFallback = null)
@@ -125,10 +125,10 @@ public sealed class PdfNativeView : Grid, IFindableView
 
         var navPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         _navPanel = navPanel;
-        var prevBtn = new Button { Content = "上一页" };
+        var prevBtn = new Button { Content = L.S("上一页", "Prev") };
         _prevBtn = prevBtn;
         prevBtn.Click += (_, _) => _ = GoToPageAsync(_currentPageIndex > 0 ? _currentPageIndex - 1 : 0);
-        var nextBtn = new Button { Content = "下一页" };
+        var nextBtn = new Button { Content = L.S("下一页", "Next") };
         _nextBtn = nextBtn;
         nextBtn.Click += (_, _) =>
         {
@@ -156,7 +156,7 @@ public sealed class PdfNativeView : Grid, IFindableView
         zoomOutBtn.Click += (_, _) => { _zoomScale = Math.Max(0.5, _zoomScale - 0.25); _ = RenderCurrentPageAsync(); };
         var zoomInBtn = new Button { Content = "+" };
         zoomInBtn.Click += (_, _) => { _zoomScale = Math.Min(3.5, _zoomScale + 0.25); _ = RenderCurrentPageAsync(); };
-        var rotateBtn = new Button { Content = "旋转 90°" };
+        var rotateBtn = new Button { Content = L.S("旋转 90°", "Rotate 90°") };
         rotateBtn.Click += (_, _) => { _rotationSteps = (_rotationSteps + 1) % 4; _ = RenderCurrentPageAsync(); };
         _zoomText.Text = "150%";
         _zoomText.Foreground = ThemeBrush("TextFillColorSecondaryBrush");
@@ -169,8 +169,8 @@ public sealed class PdfNativeView : Grid, IFindableView
         bar.Children.Add(zoomPanel);
 
         var actionsPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        var findToggleBtn = new Button { Content = "查找" };
-        ToolTipService.SetToolTip(findToggleBtn, "全文查找文字 (Ctrl+F)");
+        var findToggleBtn = new Button { Content = L.S("查找", "Find") };
+        ToolTipService.SetToolTip(findToggleBtn, L.S("全文查找文字 (Ctrl+F)", "Find text in PDF (Ctrl+F)"));
         findToggleBtn.Click += (_, _) =>
         {
             if (_findBar is null) return;
@@ -178,34 +178,34 @@ public sealed class PdfNativeView : Grid, IFindableView
             else FocusFind();
         };
 
-        var ocrBtn = new Button { Content = "OCR 文字" };
-        ToolTipService.SetToolTip(ocrBtn, "离线识别当前页文字");
+        var ocrBtn = new Button { Content = L.S("OCR 文字", "OCR Text") };
+        ToolTipService.SetToolTip(ocrBtn, L.S("离线识别当前页文字", "Run offline OCR on current page"));
         ocrBtn.Click += (_, _) => _ = RunOcrCurrentPageAsync();
 
         var exportMenu = new MenuFlyout();
-        var mCurrPng = new MenuFlyoutItem { Text = "导出当前页为 PNG" };
+        var mCurrPng = new MenuFlyoutItem { Text = L.S("导出当前页为 PNG", "Export Current Page as PNG") };
         mCurrPng.Click += (_, _) => _ = ExportCurrentPagePngAsync();
-        var mAllPng = new MenuFlyoutItem { Text = "批量导出全部页为 PNG" };
+        var mAllPng = new MenuFlyoutItem { Text = L.S("批量导出全部页为 PNG", "Export All Pages as PNG") };
         _mAllPng = mAllPng;
         mAllPng.Click += (_, _) => _ = ExportAllPagesAsync("png");
-        var mAllJpg = new MenuFlyoutItem { Text = "批量导出全部页为 JPEG" };
+        var mAllJpg = new MenuFlyoutItem { Text = L.S("批量导出全部页为 JPEG", "Export All Pages as JPEG") };
         _mAllJpg = mAllJpg;
         mAllJpg.Click += (_, _) => _ = ExportAllPagesAsync("jpg");
-        var mDocx = new MenuFlyoutItem { Text = "转为 Word (.docx)" };
+        var mDocx = new MenuFlyoutItem { Text = L.S("转为 Word (.docx)", "Convert to Word (.docx)") };
         mDocx.Click += (_, _) => _ = ExportPdfOcrDocumentAsync("docx");
-        var mMd = new MenuFlyoutItem { Text = "转为 Markdown (.md)" };
+        var mMd = new MenuFlyoutItem { Text = L.S("转为 Markdown (.md)", "Convert to Markdown (.md)") };
         mMd.Click += (_, _) => _ = ExportPdfOcrDocumentAsync("md");
-        var mXlsxMerged = new MenuFlyoutItem { Text = "提取表格转为 Excel (.xlsx · 合并表)" };
+        var mXlsxMerged = new MenuFlyoutItem { Text = L.S("提取表格转为 Excel (.xlsx · 合并表)", "Extract Table to Excel (.xlsx · Merged)") };
         mXlsxMerged.Click += (_, _) => _ = ExportPdfTableAsync("xlsx", splitSheets: false);
-        var mXlsxPerPage = new MenuFlyoutItem { Text = "提取表格转为 Excel (.xlsx · 按页分表)" };
+        var mXlsxPerPage = new MenuFlyoutItem { Text = L.S("提取表格转为 Excel (.xlsx · 按页分表)", "Extract Table to Excel (.xlsx · Per Page)") };
         _mXlsxPerPage = mXlsxPerPage;
         mXlsxPerPage.Click += (_, _) => _ = ExportPdfTableAsync("xlsx", splitSheets: true);
-        var mCsv = new MenuFlyoutItem { Text = "提取表格转为 CSV (.csv)" };
+        var mCsv = new MenuFlyoutItem { Text = L.S("提取表格转为 CSV (.csv)", "Extract Table to CSV (.csv)") };
         mCsv.Click += (_, _) => _ = ExportPdfTableAsync("csv", splitSheets: false);
-        var mSplit = new MenuFlyoutItem { Text = "按页拆分为单页 PDF" };
+        var mSplit = new MenuFlyoutItem { Text = L.S("按页拆分为单页 PDF", "Split into Single-Page PDFs") };
         _mSplitPdf = mSplit;
         mSplit.Click += (_, _) => _ = RunSplitSinglePagesAsync();
-        var mSlim = new MenuFlyoutItem { Text = "压缩瘦身另存 PDF (150 DPI)" };
+        var mSlim = new MenuFlyoutItem { Text = L.S("压缩瘦身另存 PDF (150 DPI)", "Compress PDF (150 DPI)") };
         mSlim.Click += (_, _) => _ = RunCompressPdfAsync();
 
         exportMenu.Items.Add(mCurrPng);
@@ -222,7 +222,7 @@ public sealed class PdfNativeView : Grid, IFindableView
         exportMenu.Items.Add(mSplit);
         exportMenu.Items.Add(mSlim);
 
-        var exportDrop = new DropDownButton { Content = "转换与导出", Flyout = exportMenu };
+        var exportDrop = new DropDownButton { Content = L.S("转换与导出", "Convert & Export"), Flyout = exportMenu };
 
         actionsPanel.Children.Add(findToggleBtn);
         actionsPanel.Children.Add(ocrBtn);
@@ -251,15 +251,15 @@ public sealed class PdfNativeView : Grid, IFindableView
 
         var findBox = new AutoSuggestBox
         {
-            PlaceholderText = "在整本 PDF 中查找文字…",
+            PlaceholderText = L.S("在整本 PDF 中查找文字…", "Find text in PDF…"),
             QueryIcon = new SymbolIcon(Symbol.Find),
             Width = 260
         };
         _findBox = findBox;
-        var findPrev = new Button { Content = "上一页命中", Visibility = Visibility.Collapsed };
-        var findNext = new Button { Content = "下一页命中", Visibility = Visibility.Collapsed };
+        var findPrev = new Button { Content = L.S("上一页命中", "Prev Match"), Visibility = Visibility.Collapsed };
+        var findNext = new Button { Content = L.S("下一页命中", "Next Match"), Visibility = Visibility.Collapsed };
         var findStatus = new TextBlock { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = ThemeBrush("TextFillColorSecondaryBrush") };
-        var findClose = new Button { Content = "关闭" };
+        var findClose = new Button { Content = L.S("关闭", "Close") };
         _findPrevBtn = findPrev;
         _findNextBtn = findNext;
         _findStatusText = findStatus;
@@ -300,8 +300,8 @@ public sealed class PdfNativeView : Grid, IFindableView
         sidebarGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
         var sbSelector = new SelectorBar { Visibility = Visibility.Collapsed, Margin = new Thickness(4, 2, 4, 0) };
-        sbSelector.Items.Add(new SelectorBarItem { Text = "目录" });
-        sbSelector.Items.Add(new SelectorBarItem { Text = "缩略图" });
+        sbSelector.Items.Add(new SelectorBarItem { Text = L.S("目录", "Outline") });
+        sbSelector.Items.Add(new SelectorBarItem { Text = L.S("缩略图", "Pages") });
         sbSelector.SelectionChanged += (_, _) =>
         {
             bool showOutline = sbSelector.Items.IndexOf(sbSelector.SelectedItem) == 0;
@@ -360,11 +360,11 @@ public sealed class PdfNativeView : Grid, IFindableView
         canvasHost.Children.Add(_spinner);
 
         // Password Unlock Card
-        _passwordPanel.Children.Add(new TextBlock { Text = "此 PDF 受密码保护", FontSize = 16, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
+        _passwordPanel.Children.Add(new TextBlock { Text = L.S("此 PDF 受密码保护", "This PDF is password protected"), FontSize = 16, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
         _passwordPanel.Children.Add(_passwordBox);
         var unlockBtn = new Button
         {
-            Content = "解锁并打开",
+            Content = L.S("解锁并打开", "Unlock & Open"),
             Style = (Style)Application.Current.Resources["AccentButtonStyle"],
             HorizontalAlignment = HorizontalAlignment.Center
         };
@@ -400,7 +400,7 @@ public sealed class PdfNativeView : Grid, IFindableView
                 : await PdfDocument.LoadFromFileAsync(file, password);
             _unlockedPassword = password;
 
-            _pageTotalText.Text = $"/ {_pdfDoc.PageCount} 页";
+            _pageTotalText.Text = L.S($"/ {_pdfDoc.PageCount} 页", $"/ {_pdfDoc.PageCount}");
             _currentPageIndex = 0;
 
             _outlineEntries = await Task.Run(() => DesktopDocumentEngine.ExtractPdfOutline(_filePath, _unlockedPassword));
@@ -444,12 +444,12 @@ public sealed class PdfNativeView : Grid, IFindableView
             _passwordPanel.Visibility = Visibility.Visible;
             if (!string.IsNullOrEmpty(password))
             {
-                ShowNotice(InfoBarSeverity.Error, "密码不正确，请重试。");
+                ShowNotice(InfoBarSeverity.Error, L.S("密码不正确，请重试。", "Incorrect password. Please try again."));
             }
         }
         catch (Exception ex)
         {
-            _onFallback?.Invoke($"Windows PDF 渲染失败: {ex.Message}");
+            _onFallback?.Invoke(L.S($"Windows PDF 渲染失败: {ex.Message}", $"Windows PDF render failed: {ex.Message}"));
         }
         finally
         {
@@ -468,7 +468,7 @@ public sealed class PdfNativeView : Grid, IFindableView
         {
             var sp = new StackPanel { Spacing = 4, HorizontalAlignment = HorizontalAlignment.Center, Padding = new Thickness(4) };
             var thumbImg = new Image { Width = 110, Height = 148, Stretch = Stretch.Uniform };
-            var label = new TextBlock { Text = $"第 {i + 1} 页", FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center, Foreground = ThemeBrush("TextFillColorSecondaryBrush") };
+            var label = new TextBlock { Text = L.S($"第 {i + 1} 页", $"Page {i + 1}"), FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center, Foreground = ThemeBrush("TextFillColorSecondaryBrush") };
 
             sp.Children.Add(new Border
             {
@@ -544,14 +544,14 @@ public sealed class PdfNativeView : Grid, IFindableView
         }
         catch (Exception ex)
         {
-            ShowNotice(InfoBarSeverity.Error, $"页面渲染失败：{ex.Message}");
+            ShowNotice(InfoBarSeverity.Error, L.S($"页面渲染失败：{ex.Message}", $"Page render failed: {ex.Message}"));
         }
     }
 
     private async Task RunOcrCurrentPageAsync()
     {
         if (_pdfDoc is null || _currentPageIndex >= _pdfDoc.PageCount) return;
-        ShowNotice(InfoBarSeverity.Informational, $"正在识别第 {_currentPageIndex + 1} 页文字...");
+        ShowNotice(InfoBarSeverity.Informational, L.S($"正在识别第 {_currentPageIndex + 1} 页文字...", $"Running OCR on page {_currentPageIndex + 1}..."));
         try
         {
             var ocrEngine = OcrEngine.TryCreateFromUserProfileLanguages()
@@ -560,7 +560,7 @@ public sealed class PdfNativeView : Grid, IFindableView
 
             if (ocrEngine is null)
             {
-                ShowNotice(InfoBarSeverity.Warning, "当前系统未安装可用的 Windows OCR 语言包。");
+                ShowNotice(InfoBarSeverity.Warning, L.S("当前系统未安装可用的 Windows OCR 语言包。", "No Windows OCR language pack is installed."));
                 return;
             }
 
@@ -580,7 +580,7 @@ public sealed class PdfNativeView : Grid, IFindableView
             _infoBar.IsOpen = false;
             var box = new TextBox
             {
-                Text = string.IsNullOrWhiteSpace(text) ? "（未识别到文字）" : text,
+                Text = string.IsNullOrWhiteSpace(text) ? L.S("（未识别到文字）", "(No text recognized)") : text,
                 AcceptsReturn = true,
                 IsReadOnly = true,
                 TextWrapping = TextWrapping.Wrap,
@@ -589,10 +589,10 @@ public sealed class PdfNativeView : Grid, IFindableView
             };
             var dlg = new ContentDialog
             {
-                Title = $"第 {_currentPageIndex + 1} 页 OCR 识别结果",
+                Title = L.S($"第 {_currentPageIndex + 1} 页 OCR 识别结果", $"Page {_currentPageIndex + 1} OCR Result"),
                 Content = new ScrollViewer { Content = box },
-                PrimaryButtonText = "复制文字",
-                CloseButtonText = "关闭",
+                PrimaryButtonText = L.S("复制文字", "Copy Text"),
+                CloseButtonText = L.S("关闭", "Close"),
                 XamlRoot = XamlRoot
             };
             var choice = await dlg.ShowAsync();
@@ -601,19 +601,19 @@ public sealed class PdfNativeView : Grid, IFindableView
                 var dp = new Windows.ApplicationModel.DataTransfer.DataPackage();
                 dp.SetText(text);
                 Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(dp);
-                ShowNotice(InfoBarSeverity.Success, "已复制识别文字到剪贴板。");
+                ShowNotice(InfoBarSeverity.Success, L.S("已复制识别文字到剪贴板。", "OCR text copied to clipboard."));
             }
         }
         catch (Exception ex)
         {
-            ShowNotice(InfoBarSeverity.Error, $"OCR 识别失败：{ex.Message}");
+            ShowNotice(InfoBarSeverity.Error, L.S($"OCR 识别失败：{ex.Message}", $"OCR failed: {ex.Message}"));
         }
     }
 
     private async Task ExportCurrentPagePngAsync()
     {
         if (_pdfDoc is null || _currentPageIndex >= _pdfDoc.PageCount) return;
-        var outDir = NativeFileDialog.PickFolder(_getHwnd(), "选择导出 PNG 的保存目录");
+        var outDir = NativeFileDialog.PickFolder(_getHwnd(), L.S("选择导出 PNG 的保存目录", "Select Output Folder for PNG"));
         if (string.IsNullOrEmpty(outDir)) return;
 
         try
@@ -628,70 +628,71 @@ public sealed class PdfNativeView : Grid, IFindableView
             {
                 DestinationWidth = (uint)Math.Clamp(page.Size.Width * 2.5, 1000, 4096)
             });
-            ShowNotice(InfoBarSeverity.Success, $"已导出：{Path.Combine(outDir, outName)}");
+            ShowNotice(InfoBarSeverity.Success, L.S($"已导出：{Path.Combine(outDir, outName)}", $"Exported: {Path.Combine(outDir, outName)}"));
         }
         catch (Exception ex)
         {
-            ShowNotice(InfoBarSeverity.Error, $"导出失败：{ex.Message}");
+            ShowNotice(InfoBarSeverity.Error, L.S($"导出失败：{ex.Message}", $"Export failed: {ex.Message}"));
         }
     }
 
     private async Task ExportAllPagesAsync(string format)
     {
         if (_pdfDoc is null) return;
-        var outDir = NativeFileDialog.PickFolder(_getHwnd(), "选择批量导出图片的保存目录");
+        var outDir = NativeFileDialog.PickFolder(_getHwnd(), L.S("选择批量导出图片的保存目录", "Select Output Folder for Images"));
         if (string.IsNullOrEmpty(outDir)) return;
 
         var subDir = Path.Combine(outDir, $"{Path.GetFileNameWithoutExtension(_filePath)}_pages");
-        ShowNotice(InfoBarSeverity.Informational, $"正在导出全部 {_pdfDoc.PageCount} 页为 {format.ToUpperInvariant()}...");
+        ShowNotice(InfoBarSeverity.Informational, L.S($"正在导出全部 {_pdfDoc.PageCount} 页为 {format.ToUpperInvariant()}...", $"Exporting all {_pdfDoc.PageCount} pages as {format.ToUpperInvariant()}..."));
         try
         {
             var prog = new Progress<(int Done, int Total, string Status)>(p => ShowNotice(InfoBarSeverity.Informational, p.Status));
             int count = await DesktopDocumentEngine.ExportPdfPagesToImagesAsync(_filePath, subDir, format, 200, null, _unlockedPassword, prog);
-            ShowNotice(InfoBarSeverity.Success, $"已导出 {count} 页图片至：{subDir}");
+            ShowNotice(InfoBarSeverity.Success, L.S($"已导出 {count} 页图片至：{subDir}", $"Exported {count} page(s) to: {subDir}"));
         }
         catch (Exception ex)
         {
-            ShowNotice(InfoBarSeverity.Error, $"批量导出失败：{ex.Message}");
+            ShowNotice(InfoBarSeverity.Error, L.S($"批量导出失败：{ex.Message}", $"Batch export failed: {ex.Message}"));
         }
     }
 
     private async Task ExportPdfOcrDocumentAsync(string kind)
     {
         if (_pdfDoc is null) return;
-        var outDir = NativeFileDialog.PickFolder(_getHwnd(), $"选择 {kind.ToUpperInvariant()} 保存目录");
+        var outDir = NativeFileDialog.PickFolder(_getHwnd(), L.S($"选择 {kind.ToUpperInvariant()} 保存目录", $"Select Output Folder for {kind.ToUpperInvariant()}"));
         if (string.IsNullOrEmpty(outDir)) return;
 
         var outPath = Path.Combine(outDir, $"{Path.GetFileNameWithoutExtension(_filePath)}.{kind}");
-        ShowNotice(InfoBarSeverity.Informational, $"正在离线识别全部 {_pdfDoc.PageCount} 页并生成 .{kind}...");
+        ShowNotice(InfoBarSeverity.Informational, L.S($"正在离线识别全部 {_pdfDoc.PageCount} 页并生成 .{kind}...", $"Converting all {_pdfDoc.PageCount} pages to .{kind}..."));
         try
         {
             var prog = new Progress<(int Done, int Total, string Status)>(p => ShowNotice(InfoBarSeverity.Informational, p.Status));
             await DesktopDocumentEngine.ConvertPdfViaOcrAsync(_filePath, outPath, kind, null, _unlockedPassword, prog);
-            ShowNotice(InfoBarSeverity.Success, $"已生成：{outPath}", openPath: outPath);
+            ShowNotice(InfoBarSeverity.Success, L.S($"已生成：{outPath}", $"Saved: {outPath}"), openPath: outPath);
         }
         catch (Exception ex)
         {
-            ShowNotice(InfoBarSeverity.Error, $"转换失败：{ex.Message}");
+            ShowNotice(InfoBarSeverity.Error, L.S($"转换失败：{ex.Message}", $"Conversion failed: {ex.Message}"));
         }
     }
 
     private async Task ExportPdfTableAsync(string format, bool splitSheets, bool forceOcr = false, string? reuseOutDir = null)
     {
         if (_pdfDoc is null) return;
-        var outDir = reuseOutDir ?? NativeFileDialog.PickFolder(_getHwnd(), $"选择 {format.ToUpperInvariant()} 表格保存目录");
+        var outDir = reuseOutDir ?? NativeFileDialog.PickFolder(_getHwnd(), L.S($"选择 {format.ToUpperInvariant()} 表格保存目录", $"Select Output Folder for {format.ToUpperInvariant()} Table"));
         if (string.IsNullOrEmpty(outDir)) return;
 
         var outPath = Path.Combine(outDir, $"{Path.GetFileNameWithoutExtension(_filePath)}.{format}");
         ShowNotice(InfoBarSeverity.Informational, forceOcr
-            ? $"正在使用纯离线 OCR 重新识别全部 {_pdfDoc.PageCount} 页表格..."
-            : $"正在识别坐标并提取全部 {_pdfDoc.PageCount} 页表格...");
+            ? L.S($"正在使用纯离线 OCR 重新识别全部 {_pdfDoc.PageCount} 页表格...", $"Re-extracting table across {_pdfDoc.PageCount} pages via offline OCR...")
+            : L.S($"正在识别坐标并提取全部 {_pdfDoc.PageCount} 页表格...", $"Extracting table across {_pdfDoc.PageCount} pages..."));
         try
         {
             var prog = new Progress<(int Done, int Total, string Status)>(p => ShowNotice(InfoBarSeverity.Informational, p.Status));
             var res = await DesktopDocumentEngine.ConvertPdfToTableAsync(_filePath, outPath, format, splitSheets, null, _unlockedPassword, prog, forceOcr);
             ShowNotice(res.Audit.AllPassed ? InfoBarSeverity.Success : InfoBarSeverity.Warning,
-                $"已提取 {res.RowCount} 行 × {res.ColumnCount} 列（{(res.Audit.AllPassed ? "自检通过" : $"{res.Audit.Warnings.Count} 项提示")}）：{res.OutputPath}",
+                L.S($"已提取 {res.RowCount} 行 × {res.ColumnCount} 列（{(res.Audit.AllPassed ? "自检通过" : $"{res.Audit.Warnings.Count} 项提示")}）：{res.OutputPath}",
+                    $"Extracted {res.RowCount} rows × {res.ColumnCount} cols ({(res.Audit.AllPassed ? "Audit passed" : $"{res.Audit.Warnings.Count} warning(s)")}): {res.OutputPath}"),
                 openPath: res.OutputPath);
             if (XamlRoot is not null)
             {
@@ -701,7 +702,7 @@ public sealed class PdfNativeView : Grid, IFindableView
         }
         catch (Exception ex)
         {
-            ShowNotice(InfoBarSeverity.Error, $"PDF 转表格失败：{ex.Message}");
+            ShowNotice(InfoBarSeverity.Error, L.S($"PDF 转表格失败：{ex.Message}", $"PDF to table failed: {ex.Message}"));
         }
     }
 
@@ -758,7 +759,7 @@ public sealed class PdfNativeView : Grid, IFindableView
         if (hits.Count == 0)
         {
             _searchHitCursor = -1;
-            if (_findStatusText is not null) _findStatusText.Text = "未找到匹配文字（若为纯扫描页请点「OCR 文字」）";
+            if (_findStatusText is not null) _findStatusText.Text = L.S("未找到匹配文字（若为纯扫描页请点「OCR 文字」）", "No matches found (try OCR Text for scanned pages)");
         }
         else
         {
@@ -773,40 +774,41 @@ public sealed class PdfNativeView : Grid, IFindableView
         var (oneBasedPage, countOnPage) = _searchHits[_searchHitCursor];
         int totalMatches = _searchHits.Sum(h => h.MatchCount);
         if (_findStatusText is not null)
-            _findStatusText.Text = $"命中 {_searchHits.Count} 页（共 {totalMatches} 处）· 当前第 {oneBasedPage} 页（{countOnPage} 处）";
+            _findStatusText.Text = L.S($"命中 {_searchHits.Count} 页（共 {totalMatches} 处）· 当前第 {oneBasedPage} 页（{countOnPage} 处）",
+                $"Matched {_searchHits.Count} page(s) ({totalMatches} hits) · Page {oneBasedPage} ({countOnPage} hit(s))");
         _ = GoToPageAsync(Math.Min(oneBasedPage - 1, _pdfDoc.PageCount - 1));
     }
 
     private async Task RunSplitSinglePagesAsync()
     {
         if (_pdfDoc is null) return;
-        var outDir = NativeFileDialog.PickFolder(_getHwnd(), "选择拆分 PDF 保存目录");
+        var outDir = NativeFileDialog.PickFolder(_getHwnd(), L.S("选择拆分 PDF 保存目录", "Select Output Folder for Split PDFs"));
         if (string.IsNullOrEmpty(outDir)) return;
-        ShowNotice(InfoBarSeverity.Informational, $"正在无损拆分 {_pdfDoc.PageCount} 页 PDF...");
+        ShowNotice(InfoBarSeverity.Informational, L.S($"正在无损拆分 {_pdfDoc.PageCount} 页 PDF...", $"Splitting {_pdfDoc.PageCount}-page PDF..."));
         try
         {
             var (target, count, _) = await DesktopDocumentEngine.SplitOrExtractPdfAsync(_filePath, outDir, null, splitIntoSinglePages: true, _unlockedPassword);
-            ShowNotice(InfoBarSeverity.Success, $"已无损拆分为 {count} 个单页 PDF：{target}", openPath: target);
+            ShowNotice(InfoBarSeverity.Success, L.S($"已无损拆分为 {count} 个单页 PDF：{target}", $"Split into {count} single-page PDFs: {target}"), openPath: target);
         }
-        catch (Exception ex) { ShowNotice(InfoBarSeverity.Error, $"拆分失败：{ex.Message}"); }
+        catch (Exception ex) { ShowNotice(InfoBarSeverity.Error, L.S($"拆分失败：{ex.Message}", $"Split failed: {ex.Message}")); }
     }
 
     private async Task RunCompressPdfAsync()
     {
         if (_pdfDoc is null) return;
-        var outDir = NativeFileDialog.PickFolder(_getHwnd(), "选择压缩后 PDF 保存目录");
+        var outDir = NativeFileDialog.PickFolder(_getHwnd(), L.S("选择压缩后 PDF 保存目录", "Select Output Folder for Compressed PDF"));
         if (string.IsNullOrEmpty(outDir)) return;
         var outPath = Path.Combine(outDir, $"{Path.GetFileNameWithoutExtension(_filePath)}_slim.pdf");
-        ShowNotice(InfoBarSeverity.Informational, "正在压缩 PDF...");
+        ShowNotice(InfoBarSeverity.Informational, L.S("正在压缩 PDF...", "Compressing PDF..."));
         try
         {
             var prog = new Progress<(int Done, int Total, string Status)>(p => ShowNotice(InfoBarSeverity.Informational, p.Status));
             await DesktopDocumentEngine.CompressPdfAsync(_filePath, outPath, 150, 0.75, _unlockedPassword, prog);
             long inLen = new FileInfo(_filePath).Length;
             long outLen = new FileInfo(outPath).Length;
-            ShowNotice(InfoBarSeverity.Success, $"压缩完成：{inLen:N0} B → {outLen:N0} B（{outPath}）", openPath: outPath);
+            ShowNotice(InfoBarSeverity.Success, L.S($"压缩完成：{inLen:N0} B → {outLen:N0} B（{outPath}）", $"Compressed: {inLen:N0} B → {outLen:N0} B ({outPath})"), openPath: outPath);
         }
-        catch (Exception ex) { ShowNotice(InfoBarSeverity.Error, $"压缩失败：{ex.Message}"); }
+        catch (Exception ex) { ShowNotice(InfoBarSeverity.Error, L.S($"压缩失败：{ex.Message}", $"Compression failed: {ex.Message}")); }
     }
 
     private void ShowNotice(InfoBarSeverity severity, string message, string? openPath = null)
@@ -815,7 +817,7 @@ public sealed class PdfNativeView : Grid, IFindableView
         _infoBar.Message = message;
         if (!string.IsNullOrEmpty(openPath))
         {
-            var openBtn = new Button { Content = "打开结果" };
+            var openBtn = new Button { Content = L.S("打开结果", "Open Result") };
             openBtn.Click += (_, _) => _onOpenPath(openPath);
             _infoBar.ActionButton = openBtn;
         }

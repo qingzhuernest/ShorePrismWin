@@ -15,8 +15,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("ShorePrism Setup (Windows 7 32-bit)")]
 [assembly: AssemblyProduct("ShorePrism")]
 [assembly: AssemblyCompany("Markshore")]
-[assembly: AssemblyVersion("2.4.2.0")]
-[assembly: AssemblyFileVersion("2.4.2.0")]
+[assembly: AssemblyVersion("2.4.3.0")]
+[assembly: AssemblyFileVersion("2.4.3.0")]
 
 namespace ShorePrismWin7Installer
 {
@@ -167,7 +167,7 @@ namespace ShorePrismWin7Installer
                         if (uk != null)
                         {
                             uk.SetValue("DisplayName", "ShorePrism (32位兼容版)", RegistryValueKind.String);
-                            uk.SetValue("DisplayVersion", "2.4.2", RegistryValueKind.String);
+                            uk.SetValue("DisplayVersion", "2.4.3", RegistryValueKind.String);
                             uk.SetValue("Publisher", "Markshore", RegistryValueKind.String);
                             uk.SetValue("DisplayIcon", icoPath, RegistryValueKind.String);
                             uk.SetValue("InstallLocation", installDir, RegistryValueKind.String);
@@ -279,7 +279,7 @@ namespace ShorePrismWin7Installer
             hdr.Controls.Add(t1);
 
             Label t2 = new Label();
-            t2.Text = "版本 2.4.2 · Windows 7 / 8 / 10 / 11 (32位与64位通用)";
+            t2.Text = "版本 2.4.3 · Windows 7 / 8 / 10 / 11 (32位与64位通用)";
             t2.ForeColor = Color.FromArgb(96, 96, 96);
             t2.Location = new Point(86, 48);
             t2.AutoSize = true;

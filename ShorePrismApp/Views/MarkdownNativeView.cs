@@ -62,21 +62,21 @@ public sealed class MarkdownNativeView : Grid
 
         var meta = new TextBlock
         {
-            Text = $"Markdown · {lines.Length:N0} 行 · 约 {wordCount:N0} 词",
+            Text = L.S($"Markdown · {lines.Length:N0} 行 · 约 {wordCount:N0} 词", $"Markdown · {lines.Length:N0} lines · ~{wordCount:N0} words"),
             FontSize = 12,
             Foreground = secondary,
             VerticalAlignment = VerticalAlignment.Center
         };
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var exportDocxBtn = new Button { Content = "导出为 Word (.docx)" };
+        var exportDocxBtn = new Button { Content = L.S("导出为 Word (.docx)", "Export to Word (.docx)") };
         exportDocxBtn.Click += (_, _) => ExportToDocx();
-        var copyBtn = new Button { Content = "复制正文" };
+        var copyBtn = new Button { Content = L.S("复制正文", "Copy Text") };
         copyBtn.Click += (_, _) =>
         {
             var dp = new DataPackage();
             dp.SetText(_rawText);
             Clipboard.SetContent(dp);
-            ShowNotice(InfoBarSeverity.Success, "已复制 Markdown 正文到剪贴板。");
+            ShowNotice(InfoBarSeverity.Success, L.S("已复制 Markdown 正文到剪贴板。", "Markdown text copied to clipboard."));
         };
         actions.Children.Add(exportDocxBtn);
         actions.Children.Add(copyBtn);
@@ -133,7 +133,7 @@ public sealed class MarkdownNativeView : Grid
                 hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 hdr.Children.Add(new TextBlock { Text = string.IsNullOrEmpty(lang) ? "CODE" : lang.ToUpperInvariant(), FontSize = 11, FontFamily = _monoFont, Foreground = secondary, VerticalAlignment = VerticalAlignment.Center });
-                var cpBtn = new Button { Content = "复制", Padding = new Thickness(8, 2, 8, 2), FontSize = 11.5 };
+                var cpBtn = new Button { Content = L.S("复制", "Copy"), Padding = new Thickness(8, 2, 8, 2), FontSize = 11.5 };
                 cpBtn.Click += (_, _) => { var dp = new DataPackage(); dp.SetText(codeText); Clipboard.SetContent(dp); };
                 Grid.SetColumn(cpBtn, 1);
                 hdr.Children.Add(cpBtn);
@@ -337,7 +337,7 @@ public sealed class MarkdownNativeView : Grid
 
     private void ExportToDocx()
     {
-        var outDir = NativeFileDialog.PickFolder(_getHwnd(), "选择 Word (.docx) 保存目录");
+        var outDir = NativeFileDialog.PickFolder(_getHwnd(), L.S("选择 Word (.docx) 保存目录", "Select Output Folder for Word (.docx)"));
         if (string.IsNullOrEmpty(outDir)) return;
         try
         {
@@ -348,11 +348,11 @@ public sealed class MarkdownNativeView : Grid
                 .Where(l => !string.IsNullOrEmpty(l) && !l.StartsWith("```"))
                 .ToList();
             DesktopDocumentEngine.WriteDocx(outPath, title, [(1u, cleanLines)]);
-            ShowNotice(InfoBarSeverity.Success, $"已导出 Word 文档：{outPath}", outPath);
+            ShowNotice(InfoBarSeverity.Success, L.S($"已导出 Word 文档：{outPath}", $"Exported Word document: {outPath}"), outPath);
         }
         catch (Exception ex)
         {
-            ShowNotice(InfoBarSeverity.Error, $"导出失败：{ex.Message}");
+            ShowNotice(InfoBarSeverity.Error, L.S($"导出失败：{ex.Message}", $"Export failed: {ex.Message}"));
         }
     }
 
@@ -362,7 +362,7 @@ public sealed class MarkdownNativeView : Grid
         _infoBar.Message = msg;
         if (!string.IsNullOrEmpty(openPath) && _onOpenPath is not null)
         {
-            var btn = new Button { Content = "打开结果" };
+            var btn = new Button { Content = L.S("打开结果", "Open Result") };
             btn.Click += (_, _) => _onOpenPath(openPath);
             _infoBar.ActionButton = btn;
         }

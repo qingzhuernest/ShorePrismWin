@@ -33,7 +33,7 @@ public sealed class NativeTableView : Grid, IFindableView
 
     private readonly AutoSuggestBox _searchBox = new()
     {
-        PlaceholderText = "筛选表格行...",
+        PlaceholderText = L.S("筛选表格行...", "Filter rows..."),
         QueryIcon = new SymbolIcon(Symbol.Find),
         Width = 220
     };
@@ -84,22 +84,22 @@ public sealed class NativeTableView : Grid, IFindableView
         // Column Statistics Flyout Button (hidden on empty tables)
         var statsBtn = new Button
         {
-            Content = "列统计",
+            Content = L.S("列统计", "Column Stats"),
             Visibility = _allRows.Count > 0 ? Visibility.Visible : Visibility.Collapsed
         };
         statsBtn.Click += (_, _) => ShowStatsFlyout(statsBtn);
 
         // Clean Export Dropdown Menu (keeps UI uncluttered!)
         var exportMenu = new MenuFlyout();
-        var expXlsx = new MenuFlyoutItem { Text = "导出为 Excel (.xlsx)" };
+        var expXlsx = new MenuFlyoutItem { Text = L.S("导出为 Excel (.xlsx)", "Export as Excel (.xlsx)") };
         expXlsx.Click += (_, _) => ExportTable("xlsx");
-        var expCsv = new MenuFlyoutItem { Text = "导出为 CSV (UTF-8 BOM)" };
+        var expCsv = new MenuFlyoutItem { Text = L.S("导出为 CSV (UTF-8 BOM)", "Export as CSV (UTF-8 BOM)") };
         expCsv.Click += (_, _) => ExportTable("csv");
-        var expJson = new MenuFlyoutItem { Text = "导出为 JSON (.json)" };
+        var expJson = new MenuFlyoutItem { Text = L.S("导出为 JSON (.json)", "Export as JSON (.json)") };
         expJson.Click += (_, _) => ExportTable("json");
-        var expMd = new MenuFlyoutItem { Text = "导出为 Markdown 表格 (.md)" };
+        var expMd = new MenuFlyoutItem { Text = L.S("导出为 Markdown 表格 (.md)", "Export as Markdown (.md)") };
         expMd.Click += (_, _) => ExportTable("md");
-        var expSql = new MenuFlyoutItem { Text = "导出为 SQL INSERT (.sql)" };
+        var expSql = new MenuFlyoutItem { Text = L.S("导出为 SQL INSERT (.sql)", "Export as SQL INSERT (.sql)") };
         expSql.Click += (_, _) => ExportTable("sql");
         exportMenu.Items.Add(expXlsx);
         exportMenu.Items.Add(expCsv);
@@ -107,7 +107,7 @@ public sealed class NativeTableView : Grid, IFindableView
         exportMenu.Items.Add(expMd);
         exportMenu.Items.Add(expSql);
 
-        var exportBtn = new DropDownButton { Content = "导出", Flyout = exportMenu };
+        var exportBtn = new DropDownButton { Content = L.S("导出", "Export"), Flyout = exportMenu };
 
         actions.Children.Add(statsBtn);
         actions.Children.Add(exportBtn);
@@ -174,7 +174,7 @@ public sealed class NativeTableView : Grid, IFindableView
         for (int c = 0; c < ColCount; c++)
         {
             int colIdx = c;
-            var colName = c < _headers.Count && !string.IsNullOrEmpty(_headers[c]) ? _headers[c] : $"列 {c + 1}";
+            var colName = c < _headers.Count && !string.IsNullOrEmpty(_headers[c]) ? _headers[c] : L.S($"列 {c + 1}", $"Col {c + 1}");
             var arrow = _sortCol == colIdx ? (_sortAsc ? " ▲" : " ▼") : "";
             var btn = new Button
             {
@@ -221,8 +221,8 @@ public sealed class NativeTableView : Grid, IFindableView
     private void RenderRows()
     {
         _statsText.Text = _filteredRows.Count == _allRows.Count
-            ? $"{_title} · {ColCount} 列 × {_allRows.Count:N0} 行（点击列头排序）"
-            : $"筛选命中 {_filteredRows.Count:N0} / {_allRows.Count:N0} 行";
+            ? L.S($"{_title} · {ColCount} 列 × {_allRows.Count:N0} 行（点击列头排序）", $"{_title} · {ColCount} cols × {_allRows.Count:N0} rows (click header to sort)")
+            : L.S($"筛选命中 {_filteredRows.Count:N0} / {_allRows.Count:N0} 行", $"Matched {_filteredRows.Count:N0} / {_allRows.Count:N0} rows");
 
         var tertiary = ThemeBrush("TextFillColorTertiaryBrush");
         var divider = ThemeBrush("DividerStrokeColorDefaultBrush");
@@ -267,11 +267,11 @@ public sealed class NativeTableView : Grid, IFindableView
     private void ShowStatsFlyout(FrameworkElement target)
     {
         var sp = new StackPanel { Spacing = 8, MinWidth = 340, MaxWidth = 460 };
-        sp.Children.Add(new TextBlock { Text = $"表格统计（当前 {_filteredRows.Count:N0} 行 × {ColCount} 列）", FontWeight = FontWeights.SemiBold });
+        sp.Children.Add(new TextBlock { Text = L.S($"表格统计（当前 {_filteredRows.Count:N0} 行 × {ColCount} 列）", $"Table Stats ({_filteredRows.Count:N0} rows × {ColCount} cols)"), FontWeight = FontWeights.SemiBold });
 
         for (int c = 0; c < Math.Min(ColCount, 12); c++)
         {
-            var name = c < _headers.Count && !string.IsNullOrEmpty(_headers[c]) ? _headers[c] : $"列 {c + 1}";
+            var name = c < _headers.Count && !string.IsNullOrEmpty(_headers[c]) ? _headers[c] : L.S($"列 {c + 1}", $"Col {c + 1}");
             int nonEmpty = 0;
             var nums = new List<double>();
             foreach (var r in _filteredRows)
@@ -284,8 +284,8 @@ public sealed class NativeTableView : Grid, IFindableView
                 }
             }
             string summary = nums.Count >= Math.Max(1, nonEmpty / 2) && nums.Count > 0
-                ? $"非空 {nonEmpty} · 最小 {nums.Min():G6} · 最大 {nums.Max():G6} · 均值 {nums.Average():G6}"
-                : $"非空 {nonEmpty} / {_filteredRows.Count}";
+                ? L.S($"非空 {nonEmpty} · 最小 {nums.Min():G6} · 最大 {nums.Max():G6} · 均值 {nums.Average():G6}", $"Non-empty {nonEmpty} · Min {nums.Min():G6} · Max {nums.Max():G6} · Avg {nums.Average():G6}")
+                : L.S($"非空 {nonEmpty} / {_filteredRows.Count}", $"Non-empty {nonEmpty} / {_filteredRows.Count}");
 
             sp.Children.Add(new StackPanel
             {
@@ -304,7 +304,7 @@ public sealed class NativeTableView : Grid, IFindableView
 
     private void ExportTable(string kind)
     {
-        var outDir = NativeFileDialog.PickFolder(_getHwnd(), "选择表格导出目录");
+        var outDir = NativeFileDialog.PickFolder(_getHwnd(), L.S("选择表格导出目录", "Select Table Export Folder"));
         if (string.IsNullOrEmpty(outDir)) return;
 
         var stem = Path.GetFileNameWithoutExtension(_sourcePath);
@@ -381,8 +381,8 @@ public sealed class NativeTableView : Grid, IFindableView
             }
 
             _infoBar.Severity = InfoBarSeverity.Success;
-            _infoBar.Message = $"已导出：{outPath}";
-            var revealBtn = new Button { Content = "在资源管理器显示" };
+            _infoBar.Message = L.S($"已导出：{outPath}", $"Exported: {outPath}");
+            var revealBtn = new Button { Content = L.S("在资源管理器显示", "Show in Explorer") };
             revealBtn.Click += (_, _) =>
             {
                 try { Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{outPath}\"") { UseShellExecute = true }); } catch { }
@@ -393,7 +393,7 @@ public sealed class NativeTableView : Grid, IFindableView
         catch (Exception ex)
         {
             _infoBar.Severity = InfoBarSeverity.Error;
-            _infoBar.Message = $"导出失败：{ex.Message}";
+            _infoBar.Message = L.S($"导出失败：{ex.Message}", $"Export failed: {ex.Message}");
             _infoBar.IsOpen = true;
         }
     }

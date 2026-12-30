@@ -115,7 +115,7 @@ public static class DesktopDocumentEngine
             }
 
             done++;
-            progress?.Report((done, pages.Count, $"已导出第 {pageIdx + 1} 页 ({done}/{pages.Count})"));
+            progress?.Report((done, pages.Count, L.S($"已导出第 {pageIdx + 1} 页 ({done}/{pages.Count})", $"Exported page {pageIdx + 1} ({done}/{pages.Count})")));
         }
         return done;
     }
@@ -162,7 +162,7 @@ public static class DesktopDocumentEngine
 
                 if (lines.Count == 0 && ocrEngine is not null)
                 {
-                    progress?.Report((done, pages.Count, $"正在离线 OCR 识别第 {pageIdx + 1} 页 ({done + 1}/{pages.Count})..."));
+                    progress?.Report((done, pages.Count, L.S($"正在离线 OCR 识别第 {pageIdx + 1} 页 ({done + 1}/{pages.Count})...", $"Running offline OCR on page {pageIdx + 1} ({done + 1}/{pages.Count})...")));
                     using var page = doc.GetPage(pageIdx);
                     using var mem = new InMemoryRandomAccessStream();
                     await page.RenderToStreamAsync(mem, new PdfPageRenderOptions
@@ -177,14 +177,14 @@ public static class DesktopDocumentEngine
                 }
                 else
                 {
-                    progress?.Report((done, pages.Count, $"正在提取第 {pageIdx + 1} 页文字层 ({done + 1}/{pages.Count})..."));
+                    progress?.Report((done, pages.Count, L.S($"正在提取第 {pageIdx + 1} 页文字层 ({done + 1}/{pages.Count})...", $"Extracting text layer on page {pageIdx + 1} ({done + 1}/{pages.Count})...")));
                 }
 
                 extractedPages.Add((pageIdx + 1, lines));
                 done++;
             }
 
-            progress?.Report((pages.Count, pages.Count, "正在写入输出文档..."));
+            progress?.Report((pages.Count, pages.Count, L.S("正在写入输出文档...", "Writing output document...")));
             var title = Path.GetFileNameWithoutExtension(pdfPath);
 
             if (outputKind.Equals("docx", StringComparison.OrdinalIgnoreCase))
@@ -198,7 +198,7 @@ public static class DesktopDocumentEngine
                 sb.AppendLine();
                 foreach (var (pNum, lines) in extractedPages)
                 {
-                    sb.AppendLine($"## 第 {pNum} 页");
+                    sb.AppendLine(L.S($"## 第 {pNum} 页", $"## Page {pNum}"));
                     sb.AppendLine();
                     foreach (var line in lines) sb.AppendLine(line);
                     sb.AppendLine();
@@ -210,7 +210,7 @@ public static class DesktopDocumentEngine
                 var sb = new StringBuilder();
                 foreach (var (pNum, lines) in extractedPages)
                 {
-                    sb.AppendLine($"--- 第 {pNum} 页 ---");
+                    sb.AppendLine(L.S($"--- 第 {pNum} 页 ---", $"--- Page {pNum} ---"));
                     foreach (var line in lines) sb.AppendLine(line);
                     sb.AppendLine();
                 }
@@ -264,7 +264,7 @@ public static class DesktopDocumentEngine
             }
             if (pages.Count > 1)
             {
-                body.Append($"""<w:p><w:pPr><w:spacing w:before="120" w:after="120"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="555555"/><w:sz w:val="22"/></w:rPr><w:t>第 {pNum} 页</w:t></w:r></w:p>""");
+                body.Append($"""<w:p><w:pPr><w:spacing w:before="120" w:after="120"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="555555"/><w:sz w:val="22"/></w:rPr><w:t>{L.S($"第 {pNum} 页", $"Page {pNum}")}</w:t></w:r></w:p>""");
             }
             foreach (var line in lines)
             {
@@ -287,7 +287,7 @@ public static class DesktopDocumentEngine
         string outputPath,
         IReadOnlyList<(string SheetName, IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<string>> Rows)> sheets)
     {
-        if (sheets.Count == 0) throw new ArgumentException("至少需要一个工作表。");
+        if (sheets.Count == 0) throw new ArgumentException(L.S("至少需要一个工作表。", "At least one worksheet is required."));
         if (File.Exists(outputPath)) File.Delete(outputPath);
 
         using var zip = ZipFile.Open(outputPath, ZipArchiveMode.Create, Encoding.UTF8);
@@ -482,7 +482,7 @@ public static class DesktopDocumentEngine
                 if (!usedTextLayer)
                 {
                     if (ocrEngine is null)
-                        throw new InvalidOperationException("该页需要离线 OCR 识别，但当前 Windows 未安装可用的 OCR 语言包。");
+                        throw new InvalidOperationException(L.S("该页需要离线 OCR 识别，但当前 Windows 未安装可用的 OCR 语言包。", "This page requires offline OCR, but no Windows OCR language pack is installed."));
 
                     (words, pageWidthUnits) = await ExtractWindowsOcrPageWordsAsync(doc, pageIdx, ocrEngine);
                 }
@@ -503,8 +503,8 @@ public static class DesktopDocumentEngine
                 }
 
                 done++;
-                var modeLabel = usedTextLayer ? "文字层直提" : "扫描件 OCR";
-                progress?.Report((done, pages.Count, $"正在提取表格第 {pageIdx + 1} 页（{modeLabel} · {done}/{pages.Count}）..."));
+                var modeLabel = usedTextLayer ? L.S("文字层直提", "Text Layer") : L.S("扫描件 OCR", "Offline OCR");
+                progress?.Report((done, pages.Count, L.S($"正在提取表格第 {pageIdx + 1} 页（{modeLabel} · {done}/{pages.Count}）...", $"Extracting table from page {pageIdx + 1} ({modeLabel} · {done}/{pages.Count})...")));
             }
         }
         finally
@@ -513,7 +513,7 @@ public static class DesktopDocumentEngine
         }
 
         if (perPageTables.Count == 0)
-            throw new InvalidOperationException("未在所选页面中识别出可提取的表格或文字内容。");
+            throw new InvalidOperationException(L.S("未在所选页面中识别出可提取的表格或文字内容。", "No extractable table or text content was detected in the selected pages."));
 
         var rawPageTuples = perPageTables.Select(p => (p.PageNum, p.Rows)).ToList();
         int maxCols = perPageTables.Max(p => p.Rows.Max(r => r.Count));
@@ -539,7 +539,7 @@ public static class DesktopDocumentEngine
             {
                 var h = rows.Count > 0 ? (IReadOnlyList<string>)rows[0] : [];
                 var body = rows.Skip(1).Select(r => (IReadOnlyList<string>)r).ToList();
-                sheetList.Add(($"第{pNum}页", h, body));
+                sheetList.Add((L.S($"第{pNum}页", $"Page_{pNum}"), h, body));
             }
             WriteMultiSheetXlsx(outputPath, sheetList);
         }
@@ -553,7 +553,7 @@ public static class DesktopDocumentEngine
             WriteXlsx(outputPath, Path.GetFileNameWithoutExtension(pdfPath), headers, dataRows);
         }
 
-        progress?.Report((pages.Count, pages.Count, "正在执行转换质量自检..."));
+        progress?.Report((pages.Count, pages.Count, L.S("正在执行转换质量自检...", "Running post-conversion quality audit...")));
         var audit = BuildPdfConversionAudit(perPageTables, finalAuditedRows, emptyPages, maxCols, sheetCount, droppedHeaders, outputPath);
         return new PdfTableConversionResult(outputPath, perPageTables.Count, finalAuditedRows.Count, maxCols, audit);
     }
@@ -567,7 +567,7 @@ public static class DesktopDocumentEngine
         var ocrEngine = OcrEngine.TryCreateFromUserProfileLanguages()
             ?? OcrEngine.TryCreateFromLanguage(new Windows.Globalization.Language("zh-Hans-CN"))
             ?? OcrEngine.TryCreateFromLanguage(new Windows.Globalization.Language("en-US"))
-            ?? throw new InvalidOperationException("当前 Windows 未安装可用的离线 OCR 语言包。");
+            ?? throw new InvalidOperationException(L.S("当前 Windows 未安装可用的离线 OCR 语言包。", "No Windows offline OCR language pack is installed."));
 
         var file = await StorageFile.GetFileFromPathAsync(pdfPath);
         var doc = string.IsNullOrEmpty(password)
@@ -604,8 +604,10 @@ public static class DesktopDocumentEngine
 
         double sim = (total1 + total2) > 0 ? (2.0 * common) / (total1 + total2) : 1.0;
         string verdict = sim >= 0.85 && Math.Abs(extCols - ocrCols) <= 1
-            ? $"第 {oneBasedPage} 页核验一致：文字层 {extRows}行×{extCols}列 vs OCR {ocrRows}行×{ocrCols}列（字符吻合度 {sim * 100:F1}%）"
-            : $"第 {oneBasedPage} 页存在差异：文字层 {extRows}行×{extCols}列 vs OCR {ocrRows}行×{ocrCols}列（字符吻合度 {sim * 100:F1}%），建议核对或改用纯 OCR 重转";
+            ? L.S($"第 {oneBasedPage} 页核验一致：文字层 {extRows}行×{extCols}列 vs OCR {ocrRows}行×{ocrCols}列（字符吻合度 {sim * 100:F1}%）",
+                  $"Page {oneBasedPage} verified: Text Layer {extRows}x{extCols} vs OCR {ocrRows}x{ocrCols} ({sim * 100:F1}% match)")
+            : L.S($"第 {oneBasedPage} 页存在差异：文字层 {extRows}行×{extCols}列 vs OCR {ocrRows}行×{ocrCols}列（字符吻合度 {sim * 100:F1}%），建议核对或改用纯 OCR 重转",
+                  $"Page {oneBasedPage} differs: Text Layer {extRows}x{extCols} vs OCR {ocrRows}x{ocrCols} ({sim * 100:F1}% match). Consider inspecting or re-converting with OCR.");
 
         return new PdfOcrCrossCheckResult(oneBasedPage, extRows, extCols, ocrRows, ocrCols, sim, verdict);
     }
@@ -710,42 +712,58 @@ public static class DesktopDocumentEngine
                         break;
                 }
             }
-            var (domName, domCnt) = new (string, int)[] { ("数值", num), ("日期", date), ("编码", code), ("文本", txt) }
-                .OrderByDescending(x => x.Item2).First();
+            var (domKind, domName, domCnt) = new (string, string, int)[]
+            {
+                ("number", L.S("数值", "Num"), num),
+                ("date", L.S("日期", "Date"), date),
+                ("code", L.S("编码", "Code"), code),
+                ("text", L.S("文本", "Text"), txt)
+            }.OrderByDescending(x => x.Item3).First();
             double purity = nonEmpty > 0 ? (double)domCnt / nonEmpty : 1.0;
             var colLetter = ExcelColName(c);
             if (c < 8) colSummaries.Add($"{colLetter}:{domName}{(nonEmpty >= 5 ? $"({Math.Round(purity * 100)}%)" : "")}");
-            if ((domName == "数值" || domName == "日期") && nonEmpty >= 8 && purity >= 0.85 && txt > 0 && suspectRows.Count > 0)
+            if ((domKind == "number" || domKind == "date") && nonEmpty >= 8 && purity >= 0.85 && txt > 0 && suspectRows.Count > 0)
             {
-                shiftWarnings.Add($"{colLetter} 列主要为{domName}（{Math.Round(purity * 100)}%），但有 {txt} 处混入文本（如第 {string.Join("、", suspectRows)} 行），请核对是否串列。");
+                shiftWarnings.Add(L.S(
+                    $"{colLetter} 列主要为{domName}（{Math.Round(purity * 100)}%），但有 {txt} 处混入文本（如第 {string.Join("、", suspectRows)} 行），请核对是否串列。",
+                    $"Column {colLetter} is mostly {domName} ({Math.Round(purity * 100)}%), but has {txt} text cells (e.g. rows {string.Join(", ", suspectRows)}). Check for column shift."));
             }
         }
 
         // 3. Warnings synthesis
         var warnings = new List<string>();
         if (maxCols == 1 && finalRows.Count >= 3)
-            warnings.Add("所有内容仅归入 A 列（未检出稳定列分隔），若原 PDF 为特殊表格或扫描件，可点击「OCR 抽样核验」或「改用纯 OCR 重转」。");
+            warnings.Add(L.S(
+                "所有内容仅归入 A 列（未检出稳定列分隔），若原 PDF 为特殊表格或扫描件，可点击「OCR 抽样核验」或「改用纯 OCR 重转」。",
+                "All content landed in Column A (no stable column boundaries detected). Try OCR Cross-Check or Re-convert with OCR."));
         if (garbledRate >= 0.02)
-            warnings.Add($"检出 {garbledRate * 100:F1}% 的异常编码字符（PDF 字体映射可能损坏），建议点击「改用纯 OCR 重转」。");
+            warnings.Add(L.S(
+                $"检出 {garbledRate * 100:F1}% 的异常编码字符（PDF 字体映射可能损坏），建议点击「改用纯 OCR 重转」。",
+                $"Detected {garbledRate * 100:F1}% garbled characters (broken PDF font CMap). Recommend re-converting with OCR."));
         if (emptyPages.Count > 0)
-            warnings.Add($"有 {emptyPages.Count} 页未提取到内容（如第 {string.Join("、", emptyPages.Take(4))} 页）。");
+            warnings.Add(L.S(
+                $"有 {emptyPages.Count} 页未提取到内容（如第 {string.Join("、", emptyPages.Take(4))} 页）。",
+                $"{emptyPages.Count} page(s) yielded no content (e.g. pages {string.Join(", ", emptyPages.Take(4))})."));
         warnings.AddRange(shiftWarnings.Take(2));
 
         // 4. Output file integrity check
         long outBytes = File.Exists(outputPath) ? new FileInfo(outputPath).Length : 0;
         bool fileOk = outBytes > 0;
-        if (!fileOk) warnings.Add("输出文件为空，请检查磁盘权限。");
+        if (!fileOk) warnings.Add(L.S("输出文件为空，请检查磁盘权限。", "Output file is empty; please check disk permissions."));
 
         var checks = new List<PdfAuditCheck>
         {
-            new("分列与结构", maxCols >= 2 || finalRows.Count < 3,
-                $"{maxCols} 列（A–{ExcelColName(Math.Max(0, maxCols - 1))}） · 共 {finalRows.Count:N0} 行"),
-            new("列格式与串列校验", shiftWarnings.Count == 0,
-                colSummaries.Count > 0 ? string.Join(" · ", colSummaries) + (maxCols > 8 ? " …" : "") : "无数据列"),
-            new("字符与编码", garbledRate < 0.02 && emptyPages.Count == 0,
-                $"异常编码 {garbledRate * 100:F2}% · 来源：文字层 {textLayerPages} 页 / 离线 OCR {ocrPages} 页"),
-            new("产物与去重", fileOk,
-                $"{perPageTables.Count} 页 → {sheetCount} 个工作表{(droppedHeaders > 0 ? $"（自动去重复表头 {droppedHeaders} 行）" : "")} · 文件大小 {outBytes:N0} B")
+            new(L.S("分列与结构", "Columns & Structure"), maxCols >= 2 || finalRows.Count < 3,
+                L.S($"{maxCols} 列（A–{ExcelColName(Math.Max(0, maxCols - 1))}） · 共 {finalRows.Count:N0} 行",
+                    $"{maxCols} cols (A–{ExcelColName(Math.Max(0, maxCols - 1))}) · {finalRows.Count:N0} rows")),
+            new(L.S("列格式与串列校验", "Column Types & Shift"), shiftWarnings.Count == 0,
+                colSummaries.Count > 0 ? string.Join(" · ", colSummaries) + (maxCols > 8 ? " …" : "") : L.S("无数据列", "No data columns")),
+            new(L.S("字符与编码", "Text & Encoding"), garbledRate < 0.02 && emptyPages.Count == 0,
+                L.S($"异常编码 {garbledRate * 100:F2}% · 来源：文字层 {textLayerPages} 页 / 离线 OCR {ocrPages} 页",
+                    $"Garbled {garbledRate * 100:F2}% · Source: Text Layer {textLayerPages}p / Offline OCR {ocrPages}p")),
+            new(L.S("产物与去重", "Output & Dedup"), fileOk,
+                L.S($"{perPageTables.Count} 页 → {sheetCount} 个工作表{(droppedHeaders > 0 ? $"（自动去重复表头 {droppedHeaders} 行）" : "")} · 文件大小 {outBytes:N0} B",
+                    $"{perPageTables.Count} pages → {sheetCount} sheet(s){(droppedHeaders > 0 ? $" ({droppedHeaders} duplicate header(s) removed)" : "")} · {outBytes:N0} B"))
         };
 
         // Pick best sample page (prefer first text-layer page with fewest cols or page 1)
@@ -1041,7 +1059,7 @@ public static class DesktopDocumentEngine
 
     public static async Task<string> MergeImagesToPdfAsync(IReadOnlyList<string> imagePaths, string outputPdfPath)
     {
-        if (imagePaths.Count == 0) throw new ArgumentException("至少需要选择一张图片。");
+        if (imagePaths.Count == 0) throw new ArgumentException(L.S("至少需要选择一张图片。", "Please select at least one image."));
 
         var pagesData = new List<(byte[] JpegBytes, int Width, int Height)>();
         foreach (var imgPath in imagePaths)
@@ -1079,7 +1097,7 @@ public static class DesktopDocumentEngine
         string? password = null,
         IProgress<string>? progress = null)
     {
-        if (inputPaths.Count == 0) throw new ArgumentException("至少需要选择一个 PDF 或图片文件。");
+        if (inputPaths.Count == 0) throw new ArgumentException(L.S("至少需要选择一个 PDF 或图片文件。", "Please select at least one PDF or image file."));
 
         var tempImagePdfs = new List<string>();
         try
@@ -1089,7 +1107,7 @@ public static class DesktopDocumentEngine
             {
                 var src = inputPaths[i];
                 var ext = Path.GetExtension(src).ToLowerInvariant();
-                progress?.Report($"正在读取第 {i + 1}/{inputPaths.Count} 个文件：{Path.GetFileName(src)}...");
+                progress?.Report(L.S($"正在读取第 {i + 1}/{inputPaths.Count} 个文件：{Path.GetFileName(src)}...", $"Reading file {i + 1}/{inputPaths.Count}: {Path.GetFileName(src)}..."));
                 if (ext == ".pdf")
                 {
                     normalizedPdfPaths.Add(src);
@@ -1117,7 +1135,7 @@ public static class DesktopDocumentEngine
                         count++;
                     }
                 }
-                if (count == 0) throw new InvalidOperationException("没有可合并的有效 PDF 页面。");
+                if (count == 0) throw new InvalidOperationException(L.S("没有可合并的有效 PDF 页面。", "No valid PDF pages available to merge."));
                 File.WriteAllBytes(outputPdfPath, builder.Build());
                 return count;
             });
@@ -1146,10 +1164,10 @@ public static class DesktopDocumentEngine
         {
             var opts = string.IsNullOrEmpty(password) ? new ParsingOptions() : new ParsingOptions { Password = password };
             using var srcDoc = PigPdfDocument.Open(pdfPath, opts);
-            if (srcDoc.NumberOfPages <= 0) throw new InvalidOperationException("PDF 页数为 0。");
+            if (srcDoc.NumberOfPages <= 0) throw new InvalidOperationException(L.S("PDF 页数为 0。", "PDF has 0 pages."));
 
             var selected = ParsePageRange(pageRange, (uint)srcDoc.NumberOfPages);
-            if (selected.Count == 0) throw new InvalidOperationException("未选择任何有效页码。");
+            if (selected.Count == 0) throw new InvalidOperationException(L.S("未选择任何有效页码。", "No valid pages selected."));
 
             var stem = Path.GetFileNameWithoutExtension(pdfPath);
             if (splitIntoSinglePages && selected.Count > 1)
@@ -1225,7 +1243,7 @@ public static class DesktopDocumentEngine
             reader.ReadBytes(bytes);
             pagesData.Add((bytes, w, h));
 
-            progress?.Report(((int)i + 1, (int)total, $"正在压缩第 {i + 1}/{total} 页..."));
+            progress?.Report(((int)i + 1, (int)total, L.S($"正在压缩第 {i + 1}/{total} 页...", $"Compressing page {i + 1}/{total}...")));
         }
 
         await Task.Run(() => BuildJpegPdf(outputPdfPath, pagesData));

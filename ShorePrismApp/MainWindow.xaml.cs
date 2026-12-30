@@ -167,6 +167,12 @@ public sealed partial class MainWindow : Window
     {
         ApplyLocalization();
         _settingsView.Rebuild();
+        _toolsView.Rebuild();
+        foreach (var kv in _tabMap)
+        {
+            kv.Value.RefreshFromDisk();
+            kv.Key.ContextFlyout = BuildTabContextFlyout(kv.Value);
+        }
         if (CurrentTabItem is not null && CurrentTab is not null)
         {
             RenderTabContent(CurrentTabItem, CurrentTab);
@@ -243,6 +249,12 @@ public sealed partial class MainWindow : Window
         CopyPathBtn.Text = L.S("复制文件路径", "Copy File Path");
         RefreshBtn.Text = L.S("重新加载", "Reload");
         QuickLangMenuBtn.Text = L.IsChinese ? "Switch to English" : "切换为简体中文";
+
+        ToolTipService.SetToolTip(ModeRenderedBtn, L.S("预览视图 (Ctrl+1)", "Preview (Ctrl+1)"));
+        ToolTipService.SetToolTip(ModeSourceBtn, L.S("源码 / 包结构 (Ctrl+2)", "Source / Package (Ctrl+2)"));
+        ToolTipService.SetToolTip(ExitHexBtn, L.S("退出十六进制，返回正常视图 (Ctrl+1)", "Exit Hex View (Ctrl+1)"));
+        ToolTipService.SetToolTip(InspectorToggleBtn, L.S("文件信息面板 (Ctrl+Alt+I)", "File Inspector (Ctrl+Alt+I)"));
+        ToolTipService.SetToolTip(MoreActionsBtn, L.S("更多操作", "More Actions"));
     }
 
     private void AppTitleBar_PaneToggleRequested(TitleBar sender, object args)
@@ -312,7 +324,7 @@ public sealed partial class MainWindow : Window
 
     private void ShowError(string message)
     {
-        GlobalInfoBar.Title = "提示";
+        GlobalInfoBar.Title = L.S("提示", "Notice");
         GlobalInfoBar.Message = message;
         GlobalInfoBar.Severity = InfoBarSeverity.Error;
         GlobalInfoBar.IsOpen = true;
@@ -377,7 +389,7 @@ public sealed partial class MainWindow : Window
         path = path.Trim().Trim('"');
         if (!File.Exists(path) && !Directory.Exists(path))
         {
-            ShowError($"路径不存在：{path}");
+            ShowError(L.S($"路径不存在：{path}", $"Path not found: {path}"));
             return;
         }
 
@@ -420,24 +432,24 @@ public sealed partial class MainWindow : Window
     private MenuFlyout BuildTabContextFlyout(OpenTabViewModel vm)
     {
         var menu = new MenuFlyout();
-        var closeSelf = new MenuFlyoutItem { Text = "关闭标签" };
+        var closeSelf = new MenuFlyoutItem { Text = L.S("关闭标签", "Close Tab") };
         closeSelf.Click += (_, _) =>
         {
             var kv = _tabMap.FirstOrDefault(x => x.Value == vm);
             if (kv.Key is not null) CloseTab(kv.Key);
         };
-        var closeOthers = new MenuFlyoutItem { Text = "关闭其他标签" };
+        var closeOthers = new MenuFlyoutItem { Text = L.S("关闭其他标签", "Close Other Tabs") };
         closeOthers.Click += (_, _) =>
         {
             var others = _tabMap.Where(x => x.Value != vm).Select(x => x.Key).ToList();
             foreach (var t in others) CloseTab(t);
         };
-        var reveal = new MenuFlyoutItem { Text = "在资源管理器中显示" };
+        var reveal = new MenuFlyoutItem { Text = L.S("在资源管理器中显示", "Show in Explorer") };
         reveal.Click += (_, _) =>
         {
             try { Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{vm.FilePath}\"") { UseShellExecute = true }); } catch { }
         };
-        var copy = new MenuFlyoutItem { Text = "复制路径" };
+        var copy = new MenuFlyoutItem { Text = L.S("复制路径", "Copy Path") };
         copy.Click += (_, _) =>
         {
             var dp = new DataPackage();
@@ -637,7 +649,7 @@ public sealed partial class MainWindow : Window
 
         InspectorContentPanel.Children.Add(new TextBlock
         {
-            Text = "文件信息",
+            Text = L.S("文件信息", "File Info"),
             FontSize = 14,
             FontWeight = FontWeights.SemiBold
         });
@@ -655,18 +667,18 @@ public sealed partial class MainWindow : Window
             });
         }
 
-        AddRow("名称", insp.FileName);
-        AddRow("格式", insp.DetectedFormatName);
-        AddRow("大小", $"{insp.FormattedSize} ({insp.FileSize:N0} B)");
+        AddRow(L.S("名称", "Name"), insp.FileName);
+        AddRow(L.S("格式", "Format"), insp.DetectedFormatName);
+        AddRow(L.S("大小", "Size"), $"{insp.FormattedSize} ({insp.FileSize:N0} B)");
         AddRow("MIME", insp.MimeType);
-        AddRow("文件头", insp.MagicSummary);
-        AddRow("路径", insp.Path);
+        AddRow(L.S("文件头", "Header"), insp.MagicSummary);
+        AddRow(L.S("路径", "Path"), insp.Path);
 
         if (!insp.IsDirectoryPackage && insp.FileSize > 0 && insp.FileSize <= 256L * 1024 * 1024 && File.Exists(insp.Path))
         {
             var shaValueTb = new TextBlock
             {
-                Text = "正在计算…",
+                Text = L.S("正在计算…", "Computing…"),
                 FontFamily = _monoFont,
                 FontSize = 11.5,
                 TextWrapping = TextWrapping.Wrap,
@@ -702,7 +714,7 @@ public sealed partial class MainWindow : Window
         {
             InspectorContentPanel.Children.Add(new TextBlock
             {
-                Text = "视图切换",
+                Text = L.S("视图切换", "Switch View"),
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 8, 0, 2)
@@ -729,22 +741,22 @@ public sealed partial class MainWindow : Window
 
     private static string RouteDisplayName(string route) => route switch
     {
-        "svg" => "SVG 矢量",
-        "image" => "图像",
-        "pdf" => "PDF 文档",
-        "office" => "Office 文档",
-        "epub" => "EPUB 电子书",
-        "email" => "邮件",
-        "html" => "HTML 网页",
-        "media" => "音视频",
-        "font" => "字体标本",
-        "sqlite" => "SQLite 数据库",
-        "vault" => "加密保险库",
-        "archive" => "归档目录",
-        "package" => "文件夹目录",
-        "structuredText" => "文本 / 源码",
-        "webSandbox" => "网页视图",
-        "hexFallback" => "十六进制",
+        "svg" => L.S("SVG 矢量", "SVG Vector"),
+        "image" => L.S("图像", "Image"),
+        "pdf" => L.S("PDF 文档", "PDF Document"),
+        "office" => L.S("Office 文档", "Office Document"),
+        "epub" => L.S("EPUB 电子书", "EPUB E-Book"),
+        "email" => L.S("邮件", "Email"),
+        "html" => L.S("HTML 网页", "HTML Page"),
+        "media" => L.S("音视频", "Audio / Video"),
+        "font" => L.S("字体标本", "Font Specimen"),
+        "sqlite" => L.S("SQLite 数据库", "SQLite Database"),
+        "vault" => L.S("加密保险库", "Crypto Vault"),
+        "archive" => L.S("归档目录", "Archive Contents"),
+        "package" => L.S("文件夹目录", "Folder Tree"),
+        "structuredText" => L.S("文本 / 源码", "Text / Source"),
+        "webSandbox" => L.S("网页视图", "Web View"),
+        "hexFallback" => L.S("十六进制", "Hex Dump"),
         _ => route
     };
 
@@ -804,10 +816,10 @@ public sealed partial class MainWindow : Window
         try
         {
             var hwnd = WindowNative.GetWindowHandle(this);
-            var files = NativeFileDialog.PickFiles(hwnd, "打开文件");
+            var files = NativeFileDialog.PickFiles(hwnd, L.S("打开文件", "Open File"));
             foreach (var f in files) OpenPath(f);
         }
-        catch (Exception ex) { ShowError($"无法打开文件选择器：{ex.Message}"); }
+        catch (Exception ex) { ShowError(L.S($"无法打开文件选择器：{ex.Message}", $"Could not open file picker: {ex.Message}")); }
     }
 
     private void OpenFolderDialogAndLoad()
@@ -815,10 +827,10 @@ public sealed partial class MainWindow : Window
         try
         {
             var hwnd = WindowNative.GetWindowHandle(this);
-            var folder = NativeFileDialog.PickFolder(hwnd, "打开文件夹");
+            var folder = NativeFileDialog.PickFolder(hwnd, L.S("打开文件夹", "Open Folder"));
             if (!string.IsNullOrEmpty(folder)) OpenPath(folder);
         }
-        catch (Exception ex) { ShowError($"无法打开文件夹选择器：{ex.Message}"); }
+        catch (Exception ex) { ShowError(L.S($"无法打开文件夹选择器：{ex.Message}", $"Could not open folder picker: {ex.Message}")); }
     }
 
     private async Task CheckUpdateSilentlyOnStartupAsync()
@@ -831,9 +843,9 @@ public sealed partial class MainWindow : Window
 
             _settingsView.SetDiscoveredUpdate(update);
             GlobalInfoBar.Severity = InfoBarSeverity.Informational;
-            GlobalInfoBar.Title = $"发现新版本 v{update.LatestVersion}";
-            GlobalInfoBar.Message = "可在设置中一键下载校验并自动重启完成更新。";
-            var goUpdateBtn = new Button { Content = "前往更新" };
+            GlobalInfoBar.Title = L.S($"发现新版本 v{update.LatestVersion}", $"Update available: v{update.LatestVersion}");
+            GlobalInfoBar.Message = L.S("可在设置中一键下载校验并自动重启完成更新。", "Open Settings to download, verify SHA-256, and restart to update.");
+            var goUpdateBtn = new Button { Content = L.S("前往更新", "Go to Update") };
             goUpdateBtn.Click += (_, _) =>
             {
                 GlobalInfoBar.IsOpen = false;
@@ -852,13 +864,13 @@ public sealed partial class MainWindow : Window
 
     private async Task ShowOpenPathDialogAsync()
     {
-        var input = new TextBox { PlaceholderText = @"例如 D:\Documents\report.pdf", MinWidth = 380 };
+        var input = new TextBox { PlaceholderText = L.S(@"例如 D:\Documents\report.pdf", @"e.g. D:\Documents\report.pdf"), MinWidth = 380 };
         var dlg = new ContentDialog
         {
-            Title = "按路径打开",
+            Title = L.S("按路径打开", "Open Path"),
             Content = input,
-            PrimaryButtonText = "打开",
-            CloseButtonText = "取消",
+            PrimaryButtonText = L.S("打开", "Open"),
+            CloseButtonText = L.S("取消", "Cancel"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = RootGrid.XamlRoot
         };
@@ -905,7 +917,7 @@ public sealed partial class MainWindow : Window
                 using var inStream = await bmpRef.OpenReadAsync();
                 var decoder = await BitmapDecoder.CreateAsync(inStream);
                 using var softBmp = await decoder.GetSoftwareBitmapAsync();
-                var imgPath = Path.Combine(stageDir, $"剪贴板图片_{stamp}.png");
+                var imgPath = Path.Combine(stageDir, L.S($"剪贴板图片_{stamp}.png", $"ClipboardImage_{stamp}.png"));
                 var folder = await StorageFolder.GetFolderFromPathAsync(stageDir);
                 var outFile = await folder.CreateFileAsync(Path.GetFileName(imgPath), CreationCollisionOption.ReplaceExisting);
                 using (var outStream = await outFile.OpenAsync(FileAccessMode.ReadWrite))
@@ -937,14 +949,14 @@ public sealed partial class MainWindow : Window
                 else if (trimmed.StartsWith("# ") || trimmed.Contains("\n## ") || trimmed.Contains("```")) ext = ".md";
                 else if (trimmed.Contains(',') && trimmed.Split('\n').Length >= 2 && trimmed.Split('\n')[0].Split(',').Length >= 2) ext = ".csv";
 
-                var txtPath = Path.Combine(stageDir, $"剪贴板内容_{stamp}{ext}");
+                var txtPath = Path.Combine(stageDir, L.S($"剪贴板内容_{stamp}{ext}", $"ClipboardText_{stamp}{ext}"));
                 await File.WriteAllTextAsync(txtPath, txt, new UTF8Encoding(false));
                 OpenPath(txtPath);
             }
         }
         catch (Exception ex)
         {
-            ShowError($"无法读取剪贴板：{ex.Message}");
+            ShowError(L.S($"无法读取剪贴板：{ex.Message}", $"Could not read clipboard: {ex.Message}"));
         }
     }
 
@@ -1021,7 +1033,7 @@ public sealed partial class MainWindow : Window
         var dp = new DataPackage();
         dp.SetText(vm.FilePath);
         Clipboard.SetContent(dp);
-        StatusRightText.Text = "已复制路径";
+        StatusRightText.Text = L.S("已复制路径", "Path copied");
     }
 
     private void RefreshBtn_Click(object sender, RoutedEventArgs e)

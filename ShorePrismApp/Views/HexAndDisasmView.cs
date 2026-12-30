@@ -48,7 +48,7 @@ public sealed class HexAndDisasmView : Grid, IFindableView
     private Button? _hexNextBtn;
     private readonly TextBlock _pageInfoText = new();
     private readonly TextBox _offsetBox = new() { PlaceholderText = "0x0", Width = 110 };
-    private readonly TextBox _searchBox = new() { PlaceholderText = "Hex (50 4B) 或 UTF-8...", Width = 200 };
+    private readonly TextBox _searchBox = new() { PlaceholderText = L.S("Hex (50 4B) 或 UTF-8...", "Hex (50 4B) or UTF-8..."), Width = 200 };
     private readonly TextBlock _statusText = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
     private readonly StackPanel _inspectorPanel = new() { Spacing = 4 };
 
@@ -62,7 +62,7 @@ public sealed class HexAndDisasmView : Grid, IFindableView
     private readonly ListView _stringsList = new();
     private readonly AutoSuggestBox _stringsFilterBox = new()
     {
-        PlaceholderText = "筛选可打印字符串...",
+        PlaceholderText = L.S("筛选可打印字符串...", "Filter printable strings..."),
         QueryIcon = new SymbolIcon(Symbol.Find),
         Width = 280
     };
@@ -97,10 +97,10 @@ public sealed class HexAndDisasmView : Grid, IFindableView
 
         _selectorBar.Margin = new Thickness(8, 2, 8, 0);
         _selectorBar.Items.Add(new SelectorBarItem { Text = "Hex / ASCII", Tag = "hex" });
-        _selectorBar.Items.Add(new SelectorBarItem { Text = "反汇编 (ARM64 / x86_64)", Tag = "disasm" });
-        _structureTabItem = new SelectorBarItem { Text = "结构与区段", Tag = "struct", Visibility = Visibility.Collapsed };
+        _selectorBar.Items.Add(new SelectorBarItem { Text = L.S("反汇编 (ARM64 / x86_64)", "Disassembly (ARM64 / x86_64)"), Tag = "disasm" });
+        _structureTabItem = new SelectorBarItem { Text = L.S("结构与区段", "Sections"), Tag = "struct", Visibility = Visibility.Collapsed };
         _selectorBar.Items.Add(_structureTabItem);
-        _selectorBar.Items.Add(new SelectorBarItem { Text = "可打印字符串", Tag = "strings" });
+        _selectorBar.Items.Add(new SelectorBarItem { Text = L.S("可打印字符串", "Strings"), Tag = "strings" });
         _selectorBar.SelectionChanged += (_, _) =>
         {
             var tag = (_selectorBar.SelectedItem as SelectorBarItem)?.Tag as string;
@@ -138,18 +138,18 @@ public sealed class HexAndDisasmView : Grid, IFindableView
             BorderThickness = new Thickness(0, 0, 0, 1)
         };
 
-        var prevBtn = new Button { Content = "上页", Visibility = Visibility.Collapsed };
+        var prevBtn = new Button { Content = L.S("上页", "Prev"), Visibility = Visibility.Collapsed };
         _hexPrevBtn = prevBtn;
         prevBtn.Click += (_, _) => LoadHexPage(Math.Max(0, _currentRow - PageSize));
 
-        var nextBtn = new Button { Content = "下页", Visibility = Visibility.Collapsed };
+        var nextBtn = new Button { Content = L.S("下页", "Next"), Visibility = Visibility.Collapsed };
         _hexNextBtn = nextBtn;
         nextBtn.Click += (_, _) => LoadHexPage(Math.Min(Math.Max(0, _totalRows - PageSize), _currentRow + PageSize));
 
-        var jumpBtn = new Button { Content = "跳转" };
+        var jumpBtn = new Button { Content = L.S("跳转", "Go") };
         jumpBtn.Click += (_, _) => JumpToOffsetText(_offsetBox.Text);
 
-        var searchBtn = new Button { Content = "查找" };
+        var searchBtn = new Button { Content = L.S("查找", "Find") };
         searchBtn.Click += (_, _) => RunHexSearch();
 
         _pageInfoText.VerticalAlignment = VerticalAlignment.Center;
@@ -222,7 +222,7 @@ public sealed class HexAndDisasmView : Grid, IFindableView
             }
         };
 
-        var prevDis = new Button { Content = "上段" };
+        var prevDis = new Button { Content = L.S("上段", "Prev") };
         prevDis.Click += (_, _) =>
         {
             long step = _disasmArch == "arm64" ? 400 : 256;
@@ -230,7 +230,7 @@ public sealed class HexAndDisasmView : Grid, IFindableView
             LoadDisassembly();
         };
 
-        var nextDis = new Button { Content = "下段" };
+        var nextDis = new Button { Content = L.S("下段", "Next") };
         nextDis.Click += (_, _) =>
         {
             long step = _disasmArch == "arm64" ? 400 : 256;
@@ -238,7 +238,7 @@ public sealed class HexAndDisasmView : Grid, IFindableView
             LoadDisassembly();
         };
 
-        bar.Children.Add(new TextBlock { Text = "架构", VerticalAlignment = VerticalAlignment.Center, Foreground = ThemeBrush("TextFillColorSecondaryBrush") });
+        bar.Children.Add(new TextBlock { Text = L.S("架构", "Arch"), VerticalAlignment = VerticalAlignment.Center, Foreground = ThemeBrush("TextFillColorSecondaryBrush") });
         bar.Children.Add(_archCombo);
         bar.Children.Add(prevDis);
         bar.Children.Add(nextDis);
@@ -321,13 +321,13 @@ public sealed class HexAndDisasmView : Grid, IFindableView
         var page = SwiftCoreBridge.GetHexRows(_filePath, Math.Max(0, startRow), PageSize);
         if (page is null)
         {
-            _statusText.Text = "无法映射文件";
+            _statusText.Text = L.S("无法映射文件", "Could not map file");
             return;
         }
         _currentRow = page.StartRow;
         _totalRows = page.TotalRows;
         _fileSize = page.FileSize;
-        _pageInfoText.Text = $"第 {_currentRow + 1} / {Math.Max(1, _totalRows)} 行 · {page.FileSize:N0} B";
+        _pageInfoText.Text = L.S($"第 {_currentRow + 1} / {Math.Max(1, _totalRows)} 行 · {page.FileSize:N0} B", $"Row {_currentRow + 1} / {Math.Max(1, _totalRows)} · {page.FileSize:N0} B");
 
         var multiPageVis = _totalRows > PageSize ? Visibility.Visible : Visibility.Collapsed;
         if (_hexPrevBtn is not null) { _hexPrevBtn.Visibility = multiPageVis; _hexPrevBtn.IsEnabled = _currentRow > 0; }
@@ -368,7 +368,7 @@ public sealed class HexAndDisasmView : Grid, IFindableView
         _inspectorPanel.Children.Clear();
         _inspectorPanel.Children.Add(new TextBlock
         {
-            Text = $"数据检视 @ 0x{offset:X8}",
+            Text = L.S($"数据检视 @ 0x{offset:X8}", $"Data Inspector @ 0x{offset:X8}"),
             FontWeight = FontWeights.SemiBold,
             FontSize = 13,
             Margin = new Thickness(0, 0, 0, 6)
@@ -377,7 +377,7 @@ public sealed class HexAndDisasmView : Grid, IFindableView
         var info = SwiftCoreBridge.InspectBytes(_filePath, offset);
         if (info is null)
         {
-            _inspectorPanel.Children.Add(new TextBlock { Text = "无数据", Foreground = ThemeBrush("TextFillColorTertiaryBrush") });
+            _inspectorPanel.Children.Add(new TextBlock { Text = L.S("无数据", "No data"), Foreground = ThemeBrush("TextFillColorTertiaryBrush") });
             return;
         }
 
@@ -419,11 +419,11 @@ public sealed class HexAndDisasmView : Grid, IFindableView
         {
             LoadHexPage(off / 16);
             LoadDataInspector(off);
-            _statusText.Text = $"已跳转至 0x{off:X}";
+            _statusText.Text = L.S($"已跳转至 0x{off:X}", $"Jumped to 0x{off:X}");
         }
         else
         {
-            _statusText.Text = "无效十六进制偏移";
+            _statusText.Text = L.S("无效十六进制偏移", "Invalid hex offset");
         }
     }
 
@@ -436,11 +436,11 @@ public sealed class HexAndDisasmView : Grid, IFindableView
         {
             LoadHexPage(res.Offset / 16);
             LoadDataInspector(res.Offset);
-            _statusText.Text = $"命中 @ 0x{res.Offset:X}";
+            _statusText.Text = L.S($"命中 @ 0x{res.Offset:X}", $"Found @ 0x{res.Offset:X}");
         }
         else
         {
-            _statusText.Text = "未找到匹配字节";
+            _statusText.Text = L.S("未找到匹配字节", "Pattern not found");
         }
     }
 

@@ -15,7 +15,7 @@ public static class NativeFileDialog
     private const uint FOS_FILEMUSTEXIST = 0x00001000;
     private const uint SIGDN_FILESYSPATH = 0x80058000;
 
-    public static List<string> PickFiles(IntPtr ownerHwnd, string title = "打开文件")
+    public static List<string> PickFiles(IntPtr ownerHwnd, string? title = null)
     {
         var results = new List<string>();
         IFileOpenDialog? dialog = null;
@@ -24,7 +24,7 @@ public static class NativeFileDialog
             dialog = (IFileOpenDialog)new FileOpenDialogClass();
             dialog.GetOptions(out uint options);
             dialog.SetOptions(options | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_FILEMUSTEXIST | FOS_ALLOWMULTISELECT);
-            dialog.SetTitle(title);
+            dialog.SetTitle(title ?? L.S("打开文件", "Open File"));
 
             int hr = dialog.Show(ownerHwnd);
             if (hr != 0) return results; // Cancelled or closed
@@ -67,7 +67,7 @@ public static class NativeFileDialog
         return results;
     }
 
-    public static string? PickFolder(IntPtr ownerHwnd, string title = "打开文件夹")
+    public static string? PickFolder(IntPtr ownerHwnd, string? title = null)
     {
         IFileOpenDialog? dialog = null;
         try
@@ -75,7 +75,7 @@ public static class NativeFileDialog
             dialog = (IFileOpenDialog)new FileOpenDialogClass();
             dialog.GetOptions(out uint options);
             dialog.SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST);
-            dialog.SetTitle(title);
+            dialog.SetTitle(title ?? L.S("打开文件夹", "Open Folder"));
 
             int hr = dialog.Show(ownerHwnd);
             if (hr != 0) return null;

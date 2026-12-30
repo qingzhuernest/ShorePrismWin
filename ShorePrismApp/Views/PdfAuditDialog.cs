@@ -36,8 +36,8 @@ public static class PdfAuditDialog
             IsOpen = true,
             IsClosable = false,
             Severity = audit.AllPassed ? InfoBarSeverity.Success : InfoBarSeverity.Warning,
-            Title = audit.AllPassed ? "转换质量自检全部通过" : $"转换完成，检出 {audit.Warnings.Count} 项需关注提示",
-            Message = $"已保存至：{result.OutputPath}"
+            Title = audit.AllPassed ? L.S("转换质量自检全部通过", "Quality Audit Passed") : L.S($"转换完成，检出 {audit.Warnings.Count} 项需关注提示", $"Converted with {audit.Warnings.Count} warning(s)"),
+            Message = L.S($"已保存至：{result.OutputPath}", $"Saved to: {result.OutputPath}")
         });
 
         // 4 Checks List
@@ -91,12 +91,12 @@ public static class PdfAuditDialog
         var ocrResultText = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
         if (audit.TextLayerPages > 0)
         {
-            var sampleBtn = new Button { Content = $"OCR 抽样核验第 {audit.SamplePageNumber} 页" };
+            var sampleBtn = new Button { Content = L.S($"OCR 抽样核验第 {audit.SamplePageNumber} 页", $"OCR Cross-Check Page {audit.SamplePageNumber}") };
             sampleBtn.Click += async (_, _) =>
             {
                 sampleBtn.IsEnabled = false;
                 ocrResultText.Foreground = secondary;
-                ocrResultText.Text = $"正在使用 Windows 离线 OCR 抽样核验第 {audit.SamplePageNumber} 页...";
+                ocrResultText.Text = L.S($"正在使用 Windows 离线 OCR 抽样核验第 {audit.SamplePageNumber} 页...", $"Cross-checking page {audit.SamplePageNumber} with Windows offline OCR...");
                 ocrResultText.Visibility = Visibility.Visible;
                 try
                 {
@@ -107,7 +107,7 @@ public static class PdfAuditDialog
                 catch (Exception ex)
                 {
                     ocrResultText.Foreground = warnBrush;
-                    ocrResultText.Text = $"OCR 抽样核验失败：{ex.Message}";
+                    ocrResultText.Text = L.S($"OCR 抽样核验失败：{ex.Message}", $"OCR cross-check failed: {ex.Message}");
                 }
                 finally
                 {
@@ -120,11 +120,11 @@ public static class PdfAuditDialog
 
         var dlg = new ContentDialog
         {
-            Title = "PDF 转表格 · 质量检测报告",
+            Title = L.S("PDF 转表格 · 质量检测报告", "PDF to Table · Quality Audit"),
             Content = new ScrollViewer { MaxHeight = 460, Content = content },
-            PrimaryButtonText = "打开表格核对",
-            SecondaryButtonText = (audit.TextLayerPages > 0 && onForceOcrReconvert is not null) ? "改用纯 OCR 重转" : string.Empty,
-            CloseButtonText = "关闭",
+            PrimaryButtonText = L.S("打开表格核对", "Open Table"),
+            SecondaryButtonText = (audit.TextLayerPages > 0 && onForceOcrReconvert is not null) ? L.S("改用纯 OCR 重转", "Re-convert via OCR") : string.Empty,
+            CloseButtonText = L.S("关闭", "Close"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = xamlRoot
         };

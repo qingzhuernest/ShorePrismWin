@@ -91,12 +91,12 @@ public sealed class ImageMediaNativeView : Grid
         var zoomOut = new Button { Content = "−" };
         var zoomReset = new Button { Content = "100%" };
         var zoomIn = new Button { Content = "+" };
-        var rotateBtn = new Button { Content = "旋转 90°" };
+        var rotateBtn = new Button { Content = L.S("旋转 90°", "Rotate 90°") };
 
-        var backdropCombo = new ComboBox { Width = 104 };
-        backdropCombo.Items.Add("默认背景");
-        backdropCombo.Items.Add("浅白底");
-        backdropCombo.Items.Add("深色底");
+        var backdropCombo = new ComboBox { Width = 128 };
+        backdropCombo.Items.Add(L.S("默认背景", "Default"));
+        backdropCombo.Items.Add(L.S("浅白底", "Light Canvas"));
+        backdropCombo.Items.Add(L.S("深色底", "Dark Canvas"));
         backdropCombo.SelectedIndex = 0;
 
         zoomOut.Click += (_, _) => AdjustZoom(-0.25f);
@@ -112,11 +112,11 @@ public sealed class ImageMediaNativeView : Grid
         leftControls.Children.Add(infoTb);
 
         var rightControls = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        var ocrBtn = new Button { Content = "OCR 识字" };
-        ToolTipService.SetToolTip(ocrBtn, "离线识别图片中的文字");
+        var ocrBtn = new Button { Content = L.S("OCR 识字", "OCR Text") };
+        ToolTipService.SetToolTip(ocrBtn, L.S("离线识别图片中的文字", "Recognize text in image offline"));
         ocrBtn.Click += (_, _) => _ = RunImageOcrAsync();
 
-        var copyBtn = new Button { Content = "复制图片" };
+        var copyBtn = new Button { Content = L.S("复制图片", "Copy Image") };
         copyBtn.Click += (_, _) => _ = CopyImageAsync();
 
         var saveMenu = new MenuFlyout();
@@ -126,16 +126,16 @@ public sealed class ImageMediaNativeView : Grid
             mi.Click += (_, _) => _ = ExportImageAsync(encId, ext);
             saveMenu.Items.Add(mi);
         }
-        AddExport("另存为 PNG (.png)", BitmapEncoder.PngEncoderId, ".png");
-        AddExport("另存为 JPEG (.jpg)", BitmapEncoder.JpegEncoderId, ".jpg");
-        AddExport("另存为 BMP (.bmp)", BitmapEncoder.BmpEncoderId, ".bmp");
-        AddExport("另存为 TIFF (.tif)", BitmapEncoder.TiffEncoderId, ".tif");
+        AddExport(L.S("另存为 PNG (.png)", "Save as PNG (.png)"), BitmapEncoder.PngEncoderId, ".png");
+        AddExport(L.S("另存为 JPEG (.jpg)", "Save as JPEG (.jpg)"), BitmapEncoder.JpegEncoderId, ".jpg");
+        AddExport(L.S("另存为 BMP (.bmp)", "Save as BMP (.bmp)"), BitmapEncoder.BmpEncoderId, ".bmp");
+        AddExport(L.S("另存为 TIFF (.tif)", "Save as TIFF (.tif)"), BitmapEncoder.TiffEncoderId, ".tif");
         saveMenu.Items.Add(new MenuFlyoutSeparator());
-        var miPdf = new MenuFlyoutItem { Text = "另存为单页 PDF (.pdf)" };
+        var miPdf = new MenuFlyoutItem { Text = L.S("另存为单页 PDF (.pdf)", "Save as Single-Page PDF (.pdf)") };
         miPdf.Click += (_, _) => _ = ExportAsPdfAsync();
         saveMenu.Items.Add(miPdf);
 
-        var saveDrop = new DropDownButton { Content = "转换导出", Flyout = saveMenu };
+        var saveDrop = new DropDownButton { Content = L.S("转换导出", "Convert & Save"), Flyout = saveMenu };
 
         rightControls.Children.Add(ocrBtn);
         rightControls.Children.Add(copyBtn);
@@ -206,7 +206,7 @@ public sealed class ImageMediaNativeView : Grid
                 ?? OcrEngine.TryCreateFromLanguage(new Windows.Globalization.Language("en-US"));
             if (ocrEngine is null)
             {
-                ShowNotice(InfoBarSeverity.Warning, "当前系统未安装可用的 Windows 离线 OCR 语言包。");
+                ShowNotice(InfoBarSeverity.Warning, L.S("当前系统未安装可用的 Windows 离线 OCR 语言包。", "No Windows offline OCR language pack is installed."));
                 return;
             }
 
@@ -219,7 +219,7 @@ public sealed class ImageMediaNativeView : Grid
 
             if (string.IsNullOrWhiteSpace(text))
             {
-                ShowNotice(InfoBarSeverity.Informational, "未在图片中识别到文字。");
+                ShowNotice(InfoBarSeverity.Informational, L.S("未在图片中识别到文字。", "No text recognized in image."));
                 return;
             }
 
@@ -237,10 +237,10 @@ public sealed class ImageMediaNativeView : Grid
             {
                 var dlg = new ContentDialog
                 {
-                    Title = "图片离线 OCR 识别结果",
+                    Title = L.S("图片离线 OCR 识别结果", "Image Offline OCR Result"),
                     Content = box,
-                    PrimaryButtonText = "复制全部文字",
-                    CloseButtonText = "关闭",
+                    PrimaryButtonText = L.S("复制全部文字", "Copy All Text"),
+                    CloseButtonText = L.S("关闭", "Close"),
                     DefaultButton = ContentDialogButton.Primary,
                     XamlRoot = XamlRoot
                 };
@@ -249,13 +249,13 @@ public sealed class ImageMediaNativeView : Grid
                     var dp = new DataPackage();
                     dp.SetText(text);
                     Clipboard.SetContent(dp);
-                    ShowNotice(InfoBarSeverity.Success, "已复制识别文字到剪贴板。");
+                    ShowNotice(InfoBarSeverity.Success, L.S("已复制识别文字到剪贴板。", "Recognized text copied to clipboard."));
                 }
             }
         }
         catch (Exception ex)
         {
-            ShowNotice(InfoBarSeverity.Error, $"OCR 识别失败：{ex.Message}");
+            ShowNotice(InfoBarSeverity.Error, L.S($"OCR 识别失败：{ex.Message}", $"OCR failed: {ex.Message}"));
         }
     }
 
@@ -267,33 +267,33 @@ public sealed class ImageMediaNativeView : Grid
             var dp = new DataPackage();
             dp.SetBitmap(RandomAccessStreamReference.CreateFromFile(file));
             Clipboard.SetContent(dp);
-            ShowNotice(InfoBarSeverity.Success, "已复制图片到剪贴板。");
+            ShowNotice(InfoBarSeverity.Success, L.S("已复制图片到剪贴板。", "Image copied to clipboard."));
         }
         catch (Exception ex)
         {
-            ShowNotice(InfoBarSeverity.Error, $"复制失败：{ex.Message}");
+            ShowNotice(InfoBarSeverity.Error, L.S($"复制失败：{ex.Message}", $"Copy failed: {ex.Message}"));
         }
     }
 
     private async Task ExportAsPdfAsync()
     {
-        var outDir = NativeFileDialog.PickFolder(_getHwnd(), "选择保存 PDF 的目录");
+        var outDir = NativeFileDialog.PickFolder(_getHwnd(), L.S("选择保存 PDF 的目录", "Select Output Folder for PDF"));
         if (string.IsNullOrEmpty(outDir)) return;
         try
         {
             var outPath = Path.Combine(outDir, $"{Path.GetFileNameWithoutExtension(_filePath)}.pdf");
             await DesktopDocumentEngine.MergeImagesToPdfAsync([_filePath], outPath);
-            ShowNotice(InfoBarSeverity.Success, $"已导出单页 PDF：{outPath}");
+            ShowNotice(InfoBarSeverity.Success, L.S($"已导出单页 PDF：{outPath}", $"Exported single-page PDF: {outPath}"));
         }
         catch (Exception ex)
         {
-            ShowNotice(InfoBarSeverity.Error, $"导出 PDF 失败：{ex.Message}");
+            ShowNotice(InfoBarSeverity.Error, L.S($"导出 PDF 失败：{ex.Message}", $"PDF export failed: {ex.Message}"));
         }
     }
 
     private async Task ExportImageAsync(Guid encoderId, string ext)
     {
-        var outDir = NativeFileDialog.PickFolder(_getHwnd(), $"选择保存 {ext.ToUpperInvariant()} 的目录");
+        var outDir = NativeFileDialog.PickFolder(_getHwnd(), L.S($"选择保存 {ext.ToUpperInvariant()} 的目录", $"Select Output Folder for {ext.ToUpperInvariant()}"));
         if (string.IsNullOrEmpty(outDir)) return;
         try
         {
@@ -313,11 +313,11 @@ public sealed class ImageMediaNativeView : Grid
             else if (_rotationDeg == 270) encoder.BitmapTransform.Rotation = BitmapRotation.Clockwise270Degrees;
             await encoder.FlushAsync();
 
-            ShowNotice(InfoBarSeverity.Success, $"已导出：{Path.Combine(outDir, outName)}");
+            ShowNotice(InfoBarSeverity.Success, L.S($"已导出：{Path.Combine(outDir, outName)}", $"Exported: {Path.Combine(outDir, outName)}"));
         }
         catch (Exception ex)
         {
-            ShowNotice(InfoBarSeverity.Error, $"导出失败：{ex.Message}");
+            ShowNotice(InfoBarSeverity.Error, L.S($"导出失败：{ex.Message}", $"Export failed: {ex.Message}"));
         }
     }
 

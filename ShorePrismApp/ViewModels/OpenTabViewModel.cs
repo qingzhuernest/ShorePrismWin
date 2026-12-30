@@ -121,8 +121,8 @@ public sealed class OpenTabViewModel
         if (next == "hexFallback") ViewMode = UniversalViewMode.Binary;
 
         AutoFallbackNotice = string.IsNullOrWhiteSpace(reason)
-            ? $"{failedRoute} 无法解析，已自动回退至 {next}"
-            : $"{failedRoute} 无法解析（{reason}），已自动回退至 {next}";
+            ? L.S($"{failedRoute} 无法解析，已自动回退至 {next}", $"{failedRoute} could not render; switched automatically to {next}")
+            : L.S($"{failedRoute} 无法解析（{reason}），已自动回退至 {next}", $"{failedRoute} could not render ({reason}); switched automatically to {next}");
         return true;
     }
 

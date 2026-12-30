@@ -19,7 +19,7 @@ public sealed class ArchiveAndFolderView : Grid, IFindableView
 
     private readonly AutoSuggestBox _filterBox = new()
     {
-        PlaceholderText = "筛选目录或文件名...",
+        PlaceholderText = L.S("筛选目录或文件名...", "Filter files or folders..."),
         QueryIcon = new SymbolIcon(Symbol.Find),
         Width = 280
     };
@@ -30,12 +30,12 @@ public sealed class ArchiveAndFolderView : Grid, IFindableView
     };
     private readonly Button _previewSelectedBtn = new()
     {
-        Content = "打开选中项",
+        Content = L.S("打开选中项", "Open Selected"),
         Visibility = Visibility.Collapsed
     };
     private readonly Button _extractSelectedBtn = new()
     {
-        Content = "提取保存…",
+        Content = L.S("提取保存…", "Extract…"),
         Visibility = Visibility.Collapsed
     };
     private readonly TreeView _treeView = new()
@@ -144,7 +144,7 @@ public sealed class ArchiveAndFolderView : Grid, IFindableView
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         Loaded -= OnLoaded;
-        _summaryText.Text = "正在读取目录...";
+        _summaryText.Text = L.S("正在读取目录...", "Reading entries...");
 
         await Task.Run(() =>
         {
@@ -168,7 +168,7 @@ public sealed class ArchiveAndFolderView : Grid, IFindableView
 
         if (_isFolder && _folderListing is not null)
         {
-            _summaryText.Text = $"文件夹 · {_folderListing.FileCount:N0} 文件 · {_folderListing.DirectoryCount:N0} 子目录";
+            _summaryText.Text = L.S($"文件夹 · {_folderListing.FileCount:N0} 文件 · {_folderListing.DirectoryCount:N0} 子目录", $"Folder · {_folderListing.FileCount:N0} files · {_folderListing.DirectoryCount:N0} folders");
             var src = string.IsNullOrEmpty(q)
                 ? _folderListing.Entries
                 : _folderListing.Entries.Where(x => x.RelativePath.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -187,7 +187,7 @@ public sealed class ArchiveAndFolderView : Grid, IFindableView
         }
         else if (_archiveListing is not null)
         {
-            _summaryText.Text = $"{_archiveListing.Format} 归档 · {_archiveListing.Entries.Count:N0} 条目（点击文件直接预览）";
+            _summaryText.Text = L.S($"{_archiveListing.Format} 归档 · {_archiveListing.Entries.Count:N0} 条目（点击文件直接预览）", $"{_archiveListing.Format} Archive · {_archiveListing.Entries.Count:N0} entries (click a file to preview)");
             var src = string.IsNullOrEmpty(q)
                 ? _archiveListing.Entries
                 : _archiveListing.Entries.Where(x => x.Path.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -209,7 +209,7 @@ public sealed class ArchiveAndFolderView : Grid, IFindableView
         }
         else
         {
-            _summaryText.Text = "未能解析目录或归档内容";
+            _summaryText.Text = L.S("未能解析目录或归档内容", "Could not read folder or archive");
             return;
         }
 
@@ -323,10 +323,10 @@ public sealed class ArchiveAndFolderView : Grid, IFindableView
     private async Task SaveSelectedArchiveEntryAsync()
     {
         if (_getHwnd is null || GetSelectedPayload()?.ArchiveItem is not { IsDirectory: false } ae) return;
-        var outDir = NativeFileDialog.PickFolder(_getHwnd(), "选择提取保存目录");
+        var outDir = NativeFileDialog.PickFolder(_getHwnd(), L.S("选择提取保存目录", "Select Output Folder for Extracted File"));
         if (string.IsNullOrEmpty(outDir)) return;
 
-        _summaryText.Text = $"正在提取 {ae.Path} ...";
+        _summaryText.Text = L.S($"正在提取 {ae.Path} ...", $"Extracting {ae.Path} ...");
         var extracted = await Task.Run(() => SwiftCoreBridge.ExtractArchiveEntryToTemp(_path, ae.Path));
         if (extracted is not null && File.Exists(extracted.TempPath))
         {
@@ -334,11 +334,11 @@ public sealed class ArchiveAndFolderView : Grid, IFindableView
             if (string.IsNullOrEmpty(fileName)) fileName = "extracted.bin";
             var dest = Path.Combine(outDir, fileName);
             File.Copy(extracted.TempPath, dest, overwrite: true);
-            _summaryText.Text = $"已提取保存：{dest}";
+            _summaryText.Text = L.S($"已提取保存：{dest}", $"Extracted: {dest}");
         }
         else
         {
-            _summaryText.Text = $"提取失败：{ae.Path}";
+            _summaryText.Text = L.S($"提取失败：{ae.Path}", $"Extraction failed: {ae.Path}");
         }
     }
 
@@ -351,16 +351,16 @@ public sealed class ArchiveAndFolderView : Grid, IFindableView
         }
         if (payload.ArchiveItem is { IsDirectory: false } ae)
         {
-            _summaryText.Text = $"正在打开 {ae.Path} ...";
+            _summaryText.Text = L.S($"正在打开 {ae.Path} ...", $"Opening {ae.Path} ...");
             var extracted = await Task.Run(() => SwiftCoreBridge.ExtractArchiveEntryToTemp(_path, ae.Path));
             if (extracted is not null && File.Exists(extracted.TempPath))
             {
-                _summaryText.Text = $"已打开 {ae.Path}";
+                _summaryText.Text = L.S($"已打开 {ae.Path}", $"Opened {ae.Path}");
                 _onOpenFile(extracted.TempPath);
             }
             else
             {
-                _summaryText.Text = $"解压条目失败：{ae.Path}";
+                _summaryText.Text = L.S($"解压条目失败：{ae.Path}", $"Could not extract entry: {ae.Path}");
             }
         }
     }

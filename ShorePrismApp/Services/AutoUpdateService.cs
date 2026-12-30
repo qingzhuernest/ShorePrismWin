@@ -38,7 +38,7 @@ public sealed record UpdateCheckResult(
 /// </summary>
 public static class AutoUpdateService
 {
-    public const string CurrentVersion = "2.4.2";
+    public const string CurrentVersion = "2.4.3";
 
     private static readonly string AppDataDir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -225,7 +225,7 @@ public static class AutoUpdateService
         CancellationToken ct = default)
     {
         if (string.IsNullOrEmpty(update.DownloadUrl))
-            throw new InvalidOperationException("未找到适用于当前架构的更新安装包。");
+            throw new InvalidOperationException(L.S("未找到适用于当前架构的更新安装包。", "No update package found for the current architecture."));
 
         var workDir = Path.Combine(Path.GetTempPath(), $"ShorePrismUpdate_{Guid.NewGuid():N}");
         Directory.CreateDirectory(workDir);
@@ -234,7 +234,7 @@ public static class AutoUpdateService
         using var dlClient = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
         dlClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ShorePrism-Windows", CurrentVersion));
 
-        progress?.Report($"正在下载 v{update.LatestVersion} 安装包...");
+        progress?.Report(L.S($"正在下载 v{update.LatestVersion} 安装包...", $"Downloading v{update.LatestVersion} installer..."));
         using (var resp = await dlClient.GetAsync(update.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, ct))
         {
             resp.EnsureSuccessStatusCode();
@@ -254,9 +254,13 @@ public static class AutoUpdateService
                 if (lastReport.ElapsedMilliseconds >= 180)
                 {
                     if (total > 0)
-                        progress?.Report($"正在下载 v{update.LatestVersion}：{received / 1048576.0:F1} / {total / 1048576.0:F1} MB ({received * 100 / total}%)");
+                        progress?.Report(L.S(
+                            $"正在下载 v{update.LatestVersion}：{received / 1048576.0:F1} / {total / 1048576.0:F1} MB ({received * 100 / total}%)",
+                            $"Downloading v{update.LatestVersion}: {received / 1048576.0:F1} / {total / 1048576.0:F1} MB ({received * 100 / total}%)"));
                     else
-                        progress?.Report($"正在下载 v{update.LatestVersion}：{received / 1048576.0:F1} MB...");
+                        progress?.Report(L.S(
+                            $"正在下载 v{update.LatestVersion}：{received / 1048576.0:F1} MB...",
+                            $"Downloading v{update.LatestVersion}: {received / 1048576.0:F1} MB..."));
                     lastReport.Restart();
                 }
             }
@@ -265,7 +269,7 @@ public static class AutoUpdateService
         // Mandatory SHA-256 verification when digest is available
         if (!string.IsNullOrEmpty(update.ExpectedSha256))
         {
-            progress?.Report("正在校验安装包 SHA-256 完整性...");
+            progress?.Report(L.S("正在校验安装包 SHA-256 完整性...", "Verifying installer SHA-256 integrity..."));
             string actualHash = await Task.Run(() =>
             {
                 using var fs = File.OpenRead(pkgPath);
@@ -275,7 +279,9 @@ public static class AutoUpdateService
             if (!string.Equals(actualHash, update.ExpectedSha256, StringComparison.OrdinalIgnoreCase))
             {
                 try { Directory.Delete(workDir, true); } catch { }
-                throw new InvalidDataException($"安装包 SHA-256 校验未通过（预期 {update.ExpectedSha256[..12]}…，实际 {actualHash[..12]}…），已中止更新。");
+                throw new InvalidDataException(L.S(
+                    $"安装包 SHA-256 校验未通过（预期 {update.ExpectedSha256[..12]}…，实际 {actualHash[..12]}…），已中止更新。",
+                    $"SHA-256 verification failed (expected {update.ExpectedSha256[..12]}…, actual {actualHash[..12]}…). Update aborted."));
             }
         }
 
@@ -286,7 +292,7 @@ public static class AutoUpdateService
         // Path A: Native Setup.exe silent in-place upgrade
         if (pkgPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
         {
-            progress?.Report("正在启动静默升级并重启应用...");
+            progress?.Report(L.S("正在启动静默升级并重启应用...", "Starting silent upgrade and restarting app..."));
             var psi = new ProcessStartInfo(pkgPath)
             {
                 Arguments = $"/SILENT /WAITPID={currentPid} /DIR=\"{appDir}\" /RESTART",
@@ -299,7 +305,7 @@ public static class AutoUpdateService
         }
 
         // Path B: Portable ZIP fallback
-        progress?.Report("正在解包准备热更新...");
+        progress?.Report(L.S("正在解包准备热更新...", "Extracting update package..."));
         var extractDir = Path.Combine(workDir, "staged");
         await Task.Run(() => ZipFile.ExtractToDirectory(pkgPath, extractDir, overwriteFiles: true), ct);
 
@@ -313,7 +319,7 @@ public static class AutoUpdateService
         if (!File.Exists(Path.Combine(payloadDir, "ShorePrism.exe")))
         {
             try { Directory.Delete(workDir, true); } catch { }
-            throw new InvalidDataException("更新包结构异常，未找到 ShorePrism.exe。");
+            throw new InvalidDataException(L.S("更新包结构异常，未找到 ShorePrism.exe。", "Invalid update package: ShorePrism.exe not found."));
         }
 
         var scriptPath = Path.Combine(workDir, "apply-update.ps1");

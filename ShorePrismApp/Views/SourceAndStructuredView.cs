@@ -130,7 +130,7 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
         var preview = SwiftCoreBridge.ReadTextPreview(_filePath, 1024 * 1024);
         if (preview is null)
         {
-            Children.Add(new TextBlock { Text = "无法以文本形式读取此文件", Margin = new Thickness(20) });
+            Children.Add(new TextBlock { Text = L.S("无法以文本形式读取此文件", "Unable to read this file as text"), Margin = new Thickness(20) });
             return;
         }
 
@@ -269,7 +269,7 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
             prevBtn.Visibility = navVis;
             nextBtn.Visibility = navVis;
             if (matchLines.Count > 0) JumpToMatch(0);
-            else matchInfo.Text = "无匹配";
+            else matchInfo.Text = L.S("无匹配", "No matches");
         }
 
         findBox.TextChanged += (_, _) => UpdateFind();
@@ -303,7 +303,7 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
         if (bundle.Kind == "doc" && bundle.Document is not null)
         {
             var sp = new StackPanel { Spacing = 10, Padding = new Thickness(28, 20, 28, 32), MaxWidth = 860, HorizontalAlignment = HorizontalAlignment.Left };
-            sp.Children.Add(new TextBlock { Text = $"约 {bundle.Document.WordCount:N0} 词", FontSize = 12, Foreground = secondary });
+            sp.Children.Add(new TextBlock { Text = L.S($"约 {bundle.Document.WordCount:N0} 词", $"~{bundle.Document.WordCount:N0} words"), FontSize = 12, Foreground = secondary });
 
             foreach (var b in bundle.Document.Blocks)
             {
@@ -321,7 +321,7 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
                 }
                 else if (b.Kind == "table" && b.Rows is { Count: > 0 })
                 {
-                    sp.Children.Add(BuildGridPanel("内嵌表格", b.Rows[0], b.Rows.Skip(1).ToList(), maxHeight: 340));
+                    sp.Children.Add(BuildGridPanel(L.S("内嵌表格", "Embedded Table"), b.Rows[0], b.Rows.Skip(1).ToList(), maxHeight: 340));
                 }
                 else
                 {
@@ -395,7 +395,7 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
                 }
                 if (!string.IsNullOrWhiteSpace(slide.Notes))
                 {
-                    cardBody.Children.Add(new TextBlock { Text = $"备注: {slide.Notes}", FontSize = 12, Foreground = secondary, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
+                    cardBody.Children.Add(new TextBlock { Text = L.S($"备注: {slide.Notes}", $"Notes: {slide.Notes}"), FontSize = 12, Foreground = secondary, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
                 }
                 sp.Children.Add(new Border
                 {
@@ -454,7 +454,7 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
             Children =
             {
                 new TextBlock { Text = book.Title, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap },
-                new TextBlock { Text = string.IsNullOrEmpty(book.Author) ? $"{book.Chapters.Count} 章" : $"{book.Author} · {book.Chapters.Count} 章", FontSize = 12, Foreground = ThemeBrush("TextFillColorSecondaryBrush") }
+                new TextBlock { Text = string.IsNullOrEmpty(book.Author) ? L.S($"{book.Chapters.Count} 章", $"{book.Chapters.Count} chapters") : L.S($"{book.Author} · {book.Chapters.Count} 章", $"{book.Author} · {book.Chapters.Count} chapters"), FontSize = 12, Foreground = ThemeBrush("TextFillColorSecondaryBrush") }
             }
         });
         Grid.SetRow(tocList, 1);
@@ -491,9 +491,9 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
                 Spacing = 4,
                 Children =
                 {
-                    new TextBlock { Text = $"发件人: {email.From}", IsTextSelectionEnabled = true },
-                    new TextBlock { Text = $"收件人: {email.To}", IsTextSelectionEnabled = true },
-                    new TextBlock { Text = $"日期: {email.Date}", Foreground = ThemeBrush("TextFillColorSecondaryBrush") }
+                    new TextBlock { Text = L.S($"发件人: {email.From}", $"From: {email.From}"), IsTextSelectionEnabled = true },
+                    new TextBlock { Text = L.S($"收件人: {email.To}", $"To: {email.To}"), IsTextSelectionEnabled = true },
+                    new TextBlock { Text = L.S($"日期: {email.Date}", $"Date: {email.Date}"), Foreground = ThemeBrush("TextFillColorSecondaryBrush") }
                 }
             }
         });
@@ -501,7 +501,7 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
         if (email.Attachments.Count > 0)
         {
             var attText = string.Join("  |  ", email.Attachments.Select(a => $"{a.Filename} ({a.SizeBytes:N0} B)"));
-            sp.Children.Add(new TextBlock { Text = $"附件: {attText}", FontSize = 12, Foreground = ThemeBrush("AccentTextFillColorPrimaryBrush"), TextWrapping = TextWrapping.Wrap });
+            sp.Children.Add(new TextBlock { Text = L.S($"附件: {attText}", $"Attachments: {attText}"), FontSize = 12, Foreground = ThemeBrush("AccentTextFillColorPrimaryBrush"), TextWrapping = TextWrapping.Wrap });
         }
 
         sp.Children.Add(new TextBlock { Text = email.PlainBody, FontSize = 14, LineHeight = 22, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true, Margin = new Thickness(0, 8, 0, 0) });
@@ -582,20 +582,20 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
         Children.Add(leftHost);
 
         var right = new StackPanel { Spacing = 8, Padding = new Thickness(14) };
-        right.Children.Add(new TextBlock { Text = "SVG 信息", FontWeight = FontWeights.SemiBold });
-        right.Children.Add(new TextBlock { Text = $"尺寸: {info.Width ?? "auto"} × {info.Height ?? "auto"}", FontSize = 12.5 });
+        right.Children.Add(new TextBlock { Text = L.S("SVG 信息", "SVG Info"), FontWeight = FontWeights.SemiBold });
+        right.Children.Add(new TextBlock { Text = L.S($"尺寸: {info.Width ?? "auto"} × {info.Height ?? "auto"}", $"Size: {info.Width ?? "auto"} × {info.Height ?? "auto"}"), FontSize = 12.5 });
         right.Children.Add(new TextBlock { Text = $"ViewBox: {info.ViewBox ?? "—"}", FontFamily = _monoFont, FontSize = 12 });
-        right.Children.Add(new TextBlock { Text = $"元素: {info.ElementCount} · 路径: {info.PathCount} · 分组: {info.GroupCount}", FontSize = 12.5 });
+        right.Children.Add(new TextBlock { Text = L.S($"元素: {info.ElementCount} · 路径: {info.PathCount} · 分组: {info.GroupCount}", $"Elements: {info.ElementCount} · Paths: {info.PathCount} · Groups: {info.GroupCount}"), FontSize = 12.5 });
         if (info.HasScripts || info.HasExternalRefs)
         {
             right.Children.Add(new TextBlock
             {
-                Text = $"安全提示: 脚本={(info.HasScripts ? "有" : "无")} / 外链={(info.HasExternalRefs ? "有" : "无")}",
+                Text = L.S($"安全提示: 脚本={(info.HasScripts ? "有" : "无")} / 外链={(info.HasExternalRefs ? "有" : "无")}", $"Security: Scripts={(info.HasScripts ? "Yes" : "No")} / External Refs={(info.HasExternalRefs ? "Yes" : "No")}"),
                 Foreground = ThemeBrush("SystemFillColorCautionBrush"),
                 FontSize = 12
             });
         }
-        right.Children.Add(new TextBlock { Text = "DOM 结构", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 2) });
+        right.Children.Add(new TextBlock { Text = L.S("DOM 结构", "DOM Outline"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 2) });
         foreach (var node in info.OutlineNodes.Take(120))
         {
             right.Children.Add(new TextBlock
@@ -707,10 +707,10 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
             bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             var selector = new SelectorBar();
-            selector.Items.Add(new SelectorBarItem { Text = "JSON 树形结构" });
-            selector.Items.Add(new SelectorBarItem { Text = "格式化文本" });
+            selector.Items.Add(new SelectorBarItem { Text = L.S("JSON 树形结构", "JSON Tree") });
+            selector.Items.Add(new SelectorBarItem { Text = L.S("格式化文本", "Formatted Text") });
 
-            var copyBtn = new Button { Content = "复制格式化 JSON" };
+            var copyBtn = new Button { Content = L.S("复制格式化 JSON", "Copy Pretty JSON") };
             copyBtn.Click += (_, _) => { var dp = new DataPackage(); dp.SetText(pretty); Clipboard.SetContent(dp); };
 
             Grid.SetColumn(selector, 0);
@@ -726,8 +726,8 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
             {
                 string label = el.ValueKind switch
                 {
-                    JsonValueKind.Object => $"{name}  {{ {el.EnumerateObject().Count()} 项 }}",
-                    JsonValueKind.Array => $"{name}  [ {el.GetArrayLength()} 项 ]",
+                    JsonValueKind.Object => $"{name}  {{ {L.S($"{el.EnumerateObject().Count()} 项", $"{el.EnumerateObject().Count()} keys")} }}",
+                    JsonValueKind.Array => $"{name}  [ {L.S($"{el.GetArrayLength()} 项", $"{el.GetArrayLength()} items")} ]",
                     JsonValueKind.String => $"{name}: \"{el.GetString()}\"",
                     _ => $"{name}: {el}"
                 };
@@ -737,7 +737,7 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
                 {
                     foreach (var prop in el.EnumerateObject())
                     {
-                        if (--nodeBudget <= 0) { node.Children.Add(new TreeViewNode { Content = "… (更多节点请在格式化文本中查看)" }); break; }
+                        if (--nodeBudget <= 0) { node.Children.Add(new TreeViewNode { Content = L.S("… (更多节点请在格式化文本中查看)", "… (switch to Formatted Text for remaining nodes)") }); break; }
                         node.Children.Add(BuildNode(prop.Name, prop.Value, depth + 1));
                     }
                 }
@@ -746,7 +746,7 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
                     int idx = 0;
                     foreach (var item in el.EnumerateArray())
                     {
-                        if (--nodeBudget <= 0) { node.Children.Add(new TreeViewNode { Content = "… (更多项请在格式化文本中查看)" }); break; }
+                        if (--nodeBudget <= 0) { node.Children.Add(new TreeViewNode { Content = L.S("… (更多项请在格式化文本中查看)", "… (switch to Formatted Text for remaining items)") }); break; }
                         node.Children.Add(BuildNode($"[{idx++}]", item, depth + 1));
                     }
                 }
@@ -800,9 +800,9 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
             BorderBrush = ThemeBrush("DividerStrokeColorDefaultBrush"),
             BorderThickness = new Thickness(0, 0, 0, 1)
         };
-        bar.Children.Add(new TextBlock { Text = $"差异补丁 · 共 {lines.Length:N0} 行", FontSize = 12, Foreground = ThemeBrush("TextFillColorSecondaryBrush") });
-        bar.Children.Add(new TextBlock { Text = $"+{added} 新增", FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = ThemeBrush("SystemFillColorSuccessBrush") });
-        bar.Children.Add(new TextBlock { Text = $"-{removed} 删除", FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = ThemeBrush("SystemFillColorCriticalBrush") });
+        bar.Children.Add(new TextBlock { Text = L.S($"差异补丁 · 共 {lines.Length:N0} 行", $"Unified Diff · {lines.Length:N0} lines"), FontSize = 12, Foreground = ThemeBrush("TextFillColorSecondaryBrush") });
+        bar.Children.Add(new TextBlock { Text = L.S($"+{added} 新增", $"+{added} added"), FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = ThemeBrush("SystemFillColorSuccessBrush") });
+        bar.Children.Add(new TextBlock { Text = L.S($"-{removed} 删除", $"-{removed} removed"), FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = ThemeBrush("SystemFillColorCriticalBrush") });
         Grid.SetRow(bar, 0);
         Children.Add(bar);
 
@@ -865,7 +865,7 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
         }
 
         if (rows.Count == 0) return false;
-        var tv = new NativeTableView(Path.GetFileNameWithoutExtension(_filePath), _filePath, _getHwnd, ["序号", "时间轴", "字幕内容"], rows);
+        var tv = new NativeTableView(Path.GetFileNameWithoutExtension(_filePath), _filePath, _getHwnd, [L.S("序号", "#"), L.S("时间轴", "Timestamp"), L.S("字幕内容", "Subtitle")], rows);
         _childFindable = tv;
         Children.Add(tv);
         return true;
@@ -907,7 +907,7 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
 
             try
             {
-                sp.Children.Add(new TextBlock { Text = "JWT 令牌解析", FontSize = 20, FontWeight = FontWeights.SemiBold });
+                sp.Children.Add(new TextBlock { Text = L.S("JWT 令牌解析", "JWT Token Inspector"), FontSize = 20, FontWeight = FontWeights.SemiBold });
                 var hCard = new StackPanel { Spacing = 4 };
                 AddField(hCard, "Header", DecodeB64Url(parts[0]));
                 AddField(hCard, "Payload", DecodeB64Url(parts[1]));
@@ -922,14 +922,14 @@ public sealed class SourceAndStructuredView : Grid, IFindableView
         try
         {
             using var cert = X509CertificateLoader.LoadCertificateFromFile(_filePath);
-            sp.Children.Add(new TextBlock { Text = "X.509 数字证书", FontSize = 20, FontWeight = FontWeights.SemiBold });
+            sp.Children.Add(new TextBlock { Text = L.S("X.509 数字证书", "X.509 Certificate"), FontSize = 20, FontWeight = FontWeights.SemiBold });
             var cCard = new StackPanel { Spacing = 4 };
-            AddField(cCard, "主体 (Subject)", cert.Subject);
-            AddField(cCard, "签发者 (Issuer)", cert.Issuer);
-            AddField(cCard, "有效期", $"{cert.NotBefore:yyyy-MM-dd HH:mm:ss}  至  {cert.NotAfter:yyyy-MM-dd HH:mm:ss}");
-            AddField(cCard, "序列号 (Serial)", cert.SerialNumber);
-            AddField(cCard, "签名算法", cert.SignatureAlgorithm.FriendlyName ?? cert.SignatureAlgorithm.Value ?? "");
-            AddField(cCard, "SHA-256 指纹", Convert.ToHexString(cert.GetCertHash(HashAlgorithmName.SHA256)));
+            AddField(cCard, L.S("主体 (Subject)", "Subject"), cert.Subject);
+            AddField(cCard, L.S("签发者 (Issuer)", "Issuer"), cert.Issuer);
+            AddField(cCard, L.S("有效期", "Validity"), L.S($"{cert.NotBefore:yyyy-MM-dd HH:mm:ss}  至  {cert.NotAfter:yyyy-MM-dd HH:mm:ss}", $"{cert.NotBefore:yyyy-MM-dd HH:mm:ss}  to  {cert.NotAfter:yyyy-MM-dd HH:mm:ss}"));
+            AddField(cCard, L.S("序列号 (Serial)", "Serial Number"), cert.SerialNumber);
+            AddField(cCard, L.S("签名算法", "Signature Algorithm"), cert.SignatureAlgorithm.FriendlyName ?? cert.SignatureAlgorithm.Value ?? "");
+            AddField(cCard, L.S("SHA-256 指纹", "SHA-256 Fingerprint"), Convert.ToHexString(cert.GetCertHash(HashAlgorithmName.SHA256)));
             sp.Children.Add(new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(16), Background = cardBg, BorderBrush = cardStroke, BorderThickness = new Thickness(1), Child = cCard });
             Children.Add(new ScrollViewer { Content = sp });
             return true;

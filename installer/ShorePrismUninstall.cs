@@ -10,8 +10,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("ShorePrism Uninstaller")]
 [assembly: AssemblyProduct("ShorePrism")]
 [assembly: AssemblyCompany("Markshore")]
-[assembly: AssemblyVersion("2.4.2.0")]
-[assembly: AssemblyFileVersion("2.4.2.0")]
+[assembly: AssemblyVersion("2.4.3.0")]
+[assembly: AssemblyFileVersion("2.4.3.0")]
 
 namespace ShorePrismInstaller
 {

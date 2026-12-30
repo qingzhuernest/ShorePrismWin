@@ -68,7 +68,7 @@ $sc.Save()
 # 2. Windows Installed Apps (Settings -> Apps -> Installed Apps)
 New-Item -Path $uninstallReg -Force | Out-Null
 Set-ItemProperty -Path $uninstallReg -Name "DisplayName" -Value "ShorePrism"
-Set-ItemProperty -Path $uninstallReg -Name "DisplayVersion" -Value "2.4.2"
+Set-ItemProperty -Path $uninstallReg -Name "DisplayVersion" -Value "2.4.3"
 Set-ItemProperty -Path $uninstallReg -Name "Publisher" -Value "Markshore"
 Set-ItemProperty -Path $uninstallReg -Name "DisplayIcon" -Value $icoPath
 Set-ItemProperty -Path $uninstallReg -Name "InstallLocation" -Value $installDir

@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.Web.WebView2.Core;
+using ShorePrismApp.Services;
 using Windows.Storage.Streams;
 using Windows.UI;
 
@@ -45,7 +46,7 @@ public sealed class WebSandboxView : Grid
         _loadingOverlay.Children.Add(_spinner);
         _loadingOverlay.Children.Add(new TextBlock
         {
-            Text = $"正在加载 {Path.GetFileName(_filePath)} ...",
+            Text = L.S($"正在加载 {Path.GetFileName(_filePath)} ...", $"Loading {Path.GetFileName(_filePath)} ..."),
             FontSize = 12,
             Opacity = 0.75
         });
@@ -137,9 +138,14 @@ public sealed class WebSandboxView : Grid
         await sender.ExecuteScriptAsync(embedCss);
 
         var safeName = JsonSerializer.Serialize(Path.GetFileName(_filePath));
+        var webLang = L.IsChinese ? "zh" : "en";
         var ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var injectJs = $$"""
         (async function(){
+          try {
+            localStorage.setItem('vp_lang', '{{webLang}}');
+            if (window.VP && typeof window.VP.applyLang === 'function') window.VP.applyLang('{{webLang}}');
+          } catch(_) {}
           const post = (s, m) => {
             try { window.chrome.webview.postMessage(JSON.stringify({ status: s, message: m || '' })); } catch(_) {}
           };

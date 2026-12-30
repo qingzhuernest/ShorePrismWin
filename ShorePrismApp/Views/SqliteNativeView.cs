@@ -3,6 +3,7 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using ShorePrismApp.Services;
 
 namespace ShorePrismApp.Views;
 
@@ -21,7 +22,7 @@ public sealed class SqliteNativeView : Grid
     private readonly ListView _tableList = new() { SelectionMode = ListViewSelectionMode.Single, Padding = new Thickness(6) };
     private readonly TextBox _sqlBox = new()
     {
-        PlaceholderText = "输入 SQL 查询（只读），例如 SELECT * FROM table LIMIT 200;",
+        PlaceholderText = L.S("输入 SQL 查询（只读），例如 SELECT * FROM table LIMIT 200;", "Enter read-only SQL query, e.g. SELECT * FROM table LIMIT 200;"),
         AcceptsReturn = true,
         Height = 66
     };
@@ -59,7 +60,7 @@ public sealed class SqliteNativeView : Grid
 
         leftGrid.Children.Add(new TextBlock
         {
-            Text = "数据表与视图",
+            Text = L.S("数据表与视图", "Tables & Views"),
             FontWeight = FontWeights.SemiBold,
             Padding = new Thickness(12, 10, 12, 8)
         });
@@ -68,7 +69,7 @@ public sealed class SqliteNativeView : Grid
         {
             if (_tableList.SelectedItem is ListViewItem { Tag: TableMeta tm })
             {
-                _schemaText.Text = string.IsNullOrWhiteSpace(tm.Sql) ? "(无 DDL)" : tm.Sql;
+                _schemaText.Text = string.IsNullOrWhiteSpace(tm.Sql) ? L.S("(无 DDL)", "(No DDL)") : tm.Sql;
                 var escaped = tm.Name.Replace("\"", "\"\"");
                 _sqlBox.Text = $"SELECT * FROM \"{escaped}\" LIMIT 500;";
                 RunQuery(_sqlBox.Text, tm.Name);
@@ -114,7 +115,7 @@ public sealed class SqliteNativeView : Grid
         _sqlBox.FontSize = 12.5;
         var runBtn = new Button
         {
-            Content = "执行 SQL",
+            Content = L.S("执行 SQL", "Run SQL"),
             Style = (Style)Application.Current.Resources["AccentButtonStyle"],
             VerticalAlignment = VerticalAlignment.Stretch
         };
@@ -191,7 +192,7 @@ public sealed class SqliteNativeView : Grid
         catch (Exception ex)
         {
             _infoBar.Severity = InfoBarSeverity.Error;
-            _infoBar.Message = $"无法打开 SQLite 数据库：{ex.Message}";
+            _infoBar.Message = L.S($"无法打开 SQLite 数据库：{ex.Message}", $"Could not open SQLite database: {ex.Message}");
             _infoBar.IsOpen = true;
         }
     }
@@ -230,7 +231,7 @@ public sealed class SqliteNativeView : Grid
         catch (Exception ex)
         {
             _infoBar.Severity = InfoBarSeverity.Error;
-            _infoBar.Message = $"SQL 执行错误：{ex.Message}";
+            _infoBar.Message = L.S($"SQL 执行错误：{ex.Message}", $"SQL execution error: {ex.Message}");
             _infoBar.IsOpen = true;
         }
     }

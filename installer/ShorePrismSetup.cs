@@ -16,8 +16,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("ShorePrism for Windows Installer")]
 [assembly: AssemblyProduct("ShorePrism")]
 [assembly: AssemblyCompany("Markshore")]
-[assembly: AssemblyVersion("2.4.2.0")]
-[assembly: AssemblyFileVersion("2.4.2.0")]
+[assembly: AssemblyVersion("2.4.3.0")]
+[assembly: AssemblyFileVersion("2.4.3.0")]
 
 namespace ShorePrismInstaller
 {
@@ -289,7 +289,7 @@ namespace ShorePrismInstaller
                         if (uk != null)
                         {
                             uk.SetValue("DisplayName", "ShorePrism", RegistryValueKind.String);
-                            uk.SetValue("DisplayVersion", "2.4.2", RegistryValueKind.String);
+                            uk.SetValue("DisplayVersion", "2.4.3", RegistryValueKind.String);
                             uk.SetValue("Publisher", "Markshore", RegistryValueKind.String);
                             uk.SetValue("DisplayIcon", icoPath, RegistryValueKind.String);
                             uk.SetValue("InstallLocation", installDir, RegistryValueKind.String);
@@ -535,7 +535,7 @@ namespace ShorePrismInstaller
                 "x64";
 #endif
             Label subLbl = new Label();
-            subLbl.Text = string.Format("版本 2.4.2 ({0}) · 本地全格式文件查看与离线工具箱", archLabel);
+            subLbl.Text = string.Format("版本 2.4.3 ({0}) · 本地全格式文件查看与离线工具箱", archLabel);
             subLbl.Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Regular);
             subLbl.ForeColor = Color.FromArgb(96, 96, 96);
             subLbl.AutoSize = true;

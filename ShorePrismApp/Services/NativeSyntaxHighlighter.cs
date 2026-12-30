@@ -118,7 +118,7 @@ public static class NativeSyntaxHighlighter
             "json" or "jsonc" or "webmanifest" or "geojson" or "har" or "ipynb" => JsonSpec,
             "yml" or "yaml" => KeyValueSpec("YAML", "yaml", "#"),
             "toml" => KeyValueSpec("TOML", "toml", "#"),
-            "ini" or "cfg" or "conf" or "env" or "properties" or "gitignore" => KeyValueSpec("配置文本", "ini", "#"),
+            "ini" or "cfg" or "conf" or "env" or "properties" or "gitignore" => KeyValueSpec(L.S("配置文本", "Config"), "ini", "#"),
             "md" or "markdown" => MarkdownSpec,
             _ => PlainSpec
         };
@@ -437,7 +437,7 @@ public static class NativeSyntaxHighlighter
 
     // MARK: Language Definitions
 
-    private static readonly SyntaxLanguageSpec PlainSpec = new("纯文本", "plain", [], null, null, null);
+    private static SyntaxLanguageSpec PlainSpec => new(L.S("纯文本", "Plain Text"), "plain", [], null, null, null);
     private static readonly SyntaxLanguageSpec MarkdownSpec = new("Markdown", "markdown", [], null, null, null);
     private static readonly SyntaxLanguageSpec JsonSpec = new("JSON", "json", ["true", "false", "null"], "//", "/*", "*/");
 

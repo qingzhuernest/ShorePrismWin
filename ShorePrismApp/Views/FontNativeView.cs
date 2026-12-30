@@ -4,6 +4,7 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using ShorePrismApp.Services;
 
 namespace ShorePrismApp.Views;
 
@@ -59,13 +60,14 @@ public sealed class FontNativeView : Grid
         });
         metaStack.Children.Add(new TextBlock
         {
-            Text = $"家族: {meta.Family}  ·  字重样式: {meta.Subfamily}  ·  字形数: {(meta.GlyphCount > 0 ? meta.GlyphCount.ToString("N0") : "—")}",
+            Text = L.S($"家族: {meta.Family}  ·  字重样式: {meta.Subfamily}  ·  字形数: {(meta.GlyphCount > 0 ? meta.GlyphCount.ToString("N0") : "—")}",
+                       $"Family: {meta.Family}  ·  Style: {meta.Subfamily}  ·  Glyphs: {(meta.GlyphCount > 0 ? meta.GlyphCount.ToString("N0") : "—")}"),
             FontSize = 12.5,
             Foreground = secondary
         });
         if (!string.IsNullOrWhiteSpace(meta.Version))
         {
-            metaStack.Children.Add(new TextBlock { Text = $"版本: {meta.Version}", FontFamily = _monoFont, FontSize = 12, Foreground = secondary });
+            metaStack.Children.Add(new TextBlock { Text = L.S($"版本: {meta.Version}", $"Version: {meta.Version}"), FontFamily = _monoFont, FontSize = 12, Foreground = secondary });
         }
         root.Children.Add(new Border
         {
@@ -80,8 +82,8 @@ public sealed class FontNativeView : Grid
         // Interactive Sample Input
         var sampleBox = new TextBox
         {
-            Header = "自定义预览文字",
-            Text = "The quick brown fox jumps over 0123456789 · 永和九年岁在癸丑",
+            Header = L.S("自定义预览文字", "Custom Preview Text"),
+            Text = L.S("The quick brown fox jumps over 0123456789 · 永和九年岁在癸丑", "The quick brown fox jumps over the lazy dog 0123456789"),
             MaxWidth = 680
         };
         root.Children.Add(sampleBox);
