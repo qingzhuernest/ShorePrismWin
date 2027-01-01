@@ -1,4 +1,4 @@
-import Foundation
+import FoundationEssentials
 
 // MARK: - 1. NIST FIPS 202 Keccak-f[1600] Sponge (SHA3-256 / SHAKE-256 / Streaming Duplex AEAD)
 
@@ -70,12 +70,14 @@ public struct KeccakSponge: Sendable {
     }
 
     public mutating func absorbFile(url: URL) throws {
-        let handle = try FileHandle(forReadingFrom: url)
-        defer { try? handle.close() }
+        let mapped = try MappedFile(url: url)
         let bufSize = 262_144
-        while true {
-            guard let chunk = try handle.read(upToCount: bufSize), !chunk.isEmpty else { break }
+        var pos: Int64 = 0
+        while pos < mapped.fileSize {
+            let chunk = mapped.readBytes(offset: pos, length: bufSize)
+            if chunk.isEmpty { break }
             absorb(chunk)
+            pos += Int64(chunk.count)
         }
     }
 

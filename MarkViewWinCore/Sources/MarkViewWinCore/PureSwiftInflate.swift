@@ -1,4 +1,4 @@
-import Foundation
+import FoundationEssentials
 
 /// Zero-dependency pure-Swift RFC-1951 (DEFLATE) & RFC-1952 (GZIP) decompressor
 /// so ZIP, DOCX, XLSX, PPTX, EPUB, and GZIP work natively on Windows without external zlib DLLs.

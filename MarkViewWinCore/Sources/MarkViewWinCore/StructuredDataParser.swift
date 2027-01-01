@@ -1,23 +1,20 @@
-import Foundation
-#if canImport(FoundationXML)
-import FoundationXML
-#endif
+import FoundationEssentials
 
 public struct CSVTable: Sendable, Equatable, Codable {
     public let headers: [String]
     public let rows: [[String]]
 }
 
-/// Utilities for pretty-printing JSON & XML, parsing CSV/TSV/JSONL tables, and extracting URL shortcuts.
+/// Utilities for pretty-printing JSON, parsing CSV/TSV/JSONL tables, and extracting URL shortcuts (FoundationEssentials only).
 public enum StructuredDataParser {
     public static func prettyPrintJSON(data: Data) -> String? {
-        guard let obj = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]),
-              JSONSerialization.isValidJSONObject(obj),
-              let pretty = try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys]),
-              let str = String(data: pretty, encoding: .utf8) else {
+        guard let val = try? JSONDecoder().decode(MiniJSON.self, from: data) else {
             return nil
         }
-        return str
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        guard let pretty = try? enc.encode(val) else { return nil }
+        return String(decoding: pretty, as: UTF8.self)
     }
 
     public static func parseDelimitedText(_ text: String, delimiter: Character? = nil, maxRows: Int = 1000) -> CSVTable {
@@ -91,12 +88,13 @@ public enum StructuredDataParser {
         var orderedKeys: [String] = []
         var seenKeys = Set<String>()
         var parsedObjects: [[String: String]] = []
+        let decoder = JSONDecoder()
 
         for rawLine in cleaned.split(whereSeparator: \.isNewline) {
-            let trimmed = rawLine.trimmingCharacters(in: .whitespaces)
+            let trimmed = String(rawLine).trimWS()
             guard !trimmed.isEmpty, trimmed.first == "{",
-                  let lineData = trimmed.data(using: .utf8),
-                  let dict = (try? JSONSerialization.jsonObject(with: lineData)) as? [String: Any] else {
+                  let val = try? decoder.decode(MiniJSON.self, from: Data(trimmed.utf8)),
+                  let dict = val.objectValue else {
                 continue
             }
             var rowMap: [String: String] = [:]
@@ -107,21 +105,7 @@ public enum StructuredDataParser {
                 }
             }
             for (k, v) in dict {
-                if v is NSNull {
-                    rowMap[k] = "null"
-                } else if let s = v as? String {
-                    rowMap[k] = s
-                } else if let b = v as? Bool {
-                    rowMap[k] = b ? "true" : "false"
-                } else if let n = v as? NSNumber {
-                    rowMap[k] = n.stringValue
-                } else if JSONSerialization.isValidJSONObject(v),
-                          let nested = try? JSONSerialization.data(withJSONObject: v),
-                          let nestedStr = String(data: nested, encoding: .utf8) {
-                    rowMap[k] = nestedStr
-                } else {
-                    rowMap[k] = String(describing: v)
-                }
+                rowMap[k] = v.displayString
             }
             parsedObjects.append(rowMap)
             if parsedObjects.count >= maxRows { break }
@@ -135,13 +119,12 @@ public enum StructuredDataParser {
     }
 
     public static func extractWebShortcutURL(data: Data) -> String? {
-        if let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) {
-            for rawLine in text.components(separatedBy: .newlines) {
-                let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
-                if line.lowercased().hasPrefix("url=") {
-                    let target = String(line.dropFirst(4)).trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !target.isEmpty { return target }
-                }
+        let text = decodeUTF8OrLatin1(data)
+        for rawLine in text.splitLines() {
+            let line = rawLine.trimWS()
+            if line.lowercased().hasPrefix("url=") {
+                let target = String(line.dropFirst(4)).trimWS()
+                if !target.isEmpty { return target }
             }
         }
         return nil

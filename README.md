@@ -1,4 +1,4 @@
-# ShorePrism for Windows (v2.4.3)
+# ShorePrism for Windows (v2.5.0)
 
 面向 Windows 11 / 10 的本地全格式文件查看与离线工具箱，采用 **WinUI 3 (Fluent 2 / Windows App SDK 1.8)** 界面层 + **Swift 6.4 原生动态库 (`MarkViewWinCore.dll`)** 双引擎架构，提供双击直装的 **`ShorePrism-Setup-x64.exe`（64 位）、`ShorePrism-Setup-x86.exe`（32 位）与 `ShorePrism-Setup-arm64.exe` 单文件图形安装程序**（内置系统级 `LZMS` 固实压缩与 `SHA-256` 校验，无需目标电脑预先安装任何运行库）。
 

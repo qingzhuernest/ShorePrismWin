@@ -1,4 +1,4 @@
-import Foundation
+import FoundationEssentials
 
 @inline(__always)
 private func ensureRuntimeReady() {}
@@ -47,9 +47,8 @@ private func allocCString(_ string: String) -> UnsafeMutablePointer<CChar> {
 private func encodeJSONCString<T: Encodable>(_ value: T) -> UnsafeMutablePointer<CChar> {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.withoutEscapingSlashes]
-    if let data = try? encoder.encode(value),
-       let json = String(data: data, encoding: .utf8) {
-        return allocCString(json)
+    if let data = try? encoder.encode(value) {
+        return allocCString(String(decoding: data, as: UTF8.self))
     }
     return allocCString("{\"error\":\"JSON encoding failed\"}")
 }
@@ -116,7 +115,7 @@ public func mv_hex_rows(_ pathPtr: UnsafePointer<CChar>?, _ startRow: Int64, _ r
         )
         return encodeJSONCString(payload)
     } catch {
-        return errorCString(error.localizedDescription)
+        return errorCString("\(error)")
     }
 }
 
@@ -131,7 +130,7 @@ public func mv_hex_search(_ pathPtr: UnsafePointer<CChar>?, _ queryPtr: UnsafePo
         }
         return encodeJSONCString(HexSearchPayload(found: false, offset: -1))
     } catch {
-        return errorCString(error.localizedDescription)
+        return errorCString("\(error)")
     }
 }
 
@@ -144,7 +143,7 @@ public func mv_hex_strings(_ pathPtr: UnsafePointer<CChar>?, _ minLength: Int32,
         let entries = HexEngine.extractStringEntries(mapped: mapped, minLength: Int(max(3, minLength)), maxResults: Int(max(1, min(maxResults, 2000))))
         return encodeJSONCString(entries)
     } catch {
-        return errorCString(error.localizedDescription)
+        return errorCString("\(error)")
     }
 }
 
@@ -157,7 +156,7 @@ public func mv_binary_analyze(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutable
         let info = BinaryDisassembler.analyzeStructure(mapped: mapped)
         return encodeJSONCString(info)
     } catch {
-        return errorCString(error.localizedDescription)
+        return errorCString("\(error)")
     }
 }
 
@@ -184,7 +183,7 @@ public func mv_binary_disasm(
         )
         return encodeJSONCString(lines)
     } catch {
-        return errorCString(error.localizedDescription)
+        return errorCString("\(error)")
     }
 }
 
@@ -199,7 +198,7 @@ public func mv_binary_data_inspector(_ pathPtr: UnsafePointer<CChar>?, _ offset:
         }
         return encodeJSONCString(res)
     } catch {
-        return errorCString(error.localizedDescription)
+        return errorCString("\(error)")
     }
 }
 
@@ -211,7 +210,7 @@ public func mv_archive_list(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutablePo
         let listing = try ArchiveInspector.list(url: urlFromNativePath(String(cString: pathPtr)))
         return encodeJSONCString(listing)
     } catch {
-        return errorCString(error.localizedDescription)
+        return errorCString("\(error)")
     }
 }
 
@@ -235,7 +234,7 @@ public func mv_archive_extract_to_temp(_ archivePathPtr: UnsafePointer<CChar>?, 
         try data.write(to: outURL)
         return encodeJSONCString(ExtractedFilePayload(tempPath: normalizeWinPath(outURL), byteCount: data.count))
     } catch {
-        return errorCString(error.localizedDescription)
+        return errorCString("\(error)")
     }
 }
 
@@ -260,16 +259,16 @@ public func mv_read_text_preview(_ pathPtr: UnsafePointer<CChar>?, _ maxBytes: I
 
         let text: String
         let encName: String
-        if raw.starts(with: [0xEF, 0xBB, 0xBF]), let s = String(data: raw.dropFirst(3), encoding: .utf8) {
+        if raw.starts(with: [0xEF, 0xBB, 0xBF]), let s = decodeUTF8Strict(Data(raw.dropFirst(3))) {
             text = s; encName = "UTF-8 (BOM)"
-        } else if raw.starts(with: [0xFF, 0xFE]), let s = String(data: raw.dropFirst(2), encoding: .utf16LittleEndian) {
-            text = s; encName = "UTF-16 LE"
-        } else if raw.starts(with: [0xFE, 0xFF]), let s = String(data: raw.dropFirst(2), encoding: .utf16BigEndian) {
-            text = s; encName = "UTF-16 BE"
-        } else if let s = String(data: raw, encoding: .utf8) {
+        } else if raw.starts(with: [0xFF, 0xFE]) {
+            text = decodeUTF16(Data(raw.dropFirst(2)), bigEndian: false); encName = "UTF-16 LE"
+        } else if raw.starts(with: [0xFE, 0xFF]) {
+            text = decodeUTF16(Data(raw.dropFirst(2)), bigEndian: true); encName = "UTF-16 BE"
+        } else if let s = decodeUTF8Strict(raw) {
             text = s; encName = "UTF-8"
         } else {
-            text = String(data: raw, encoding: .isoLatin1) ?? ""
+            text = decodeLatin1(raw)
             encName = "ISO-8859-1"
         }
 
@@ -280,7 +279,7 @@ public func mv_read_text_preview(_ pathPtr: UnsafePointer<CChar>?, _ maxBytes: I
         } else {
             finalText = text
         }
-        let lines = finalText.isEmpty ? 0 : finalText.components(separatedBy: .newlines).count
+        let lines = finalText.isEmpty ? 0 : finalText.splitLines().count
         return encodeJSONCString(TextPreviewPayload(
             text: finalText,
             encoding: encName,
@@ -289,7 +288,7 @@ public func mv_read_text_preview(_ pathPtr: UnsafePointer<CChar>?, _ maxBytes: I
             lineCount: lines
         ))
     } catch {
-        return errorCString(error.localizedDescription)
+        return errorCString("\(error)")
     }
 }
 
@@ -301,7 +300,7 @@ public func mv_parse_csv(_ pathPtr: UnsafePointer<CChar>?, _ maxRows: Int32) -> 
     do {
         let mapped = try MappedFile(url: url)
         let raw = mapped.readBytes(offset: 0, length: 4 * 1024 * 1024)
-        let text = String(data: raw, encoding: .utf8) ?? String(data: raw, encoding: .isoLatin1) ?? ""
+        let text = decodeUTF8OrLatin1(raw)
         let ext = url.pathExtension.lowercased()
         if (ext == "jsonl" || ext == "ndjson"), let jl = StructuredDataParser.parseJSONLines(text, maxRows: Int(maxRows)) {
             return encodeJSONCString(jl)
@@ -309,7 +308,7 @@ public func mv_parse_csv(_ pathPtr: UnsafePointer<CChar>?, _ maxRows: Int32) -> 
         let table = StructuredDataParser.parseDelimitedText(text, maxRows: Int(max(1, min(maxRows, 5000))))
         return encodeJSONCString(table)
     } catch {
-        return errorCString(error.localizedDescription)
+        return errorCString("\(error)")
     }
 }
 
@@ -378,9 +377,9 @@ public func mv_file_sha3_256(_ pathPtr: UnsafePointer<CChar>?) -> UnsafeMutableP
         try sponge.absorbFile(url: url)
         sponge.finalize(domainSeparator: 0x06)
         let digest = sponge.squeeze(count: 32)
-        let hex = digest.map { String(format: "%02x", $0) }.joined()
+        let hex = digest.map { hexStr($0, minWidth: 2, upper: false) }.joined()
         return allocCString(hex)
     } catch {
-        return errorCString(error.localizedDescription)
+        return errorCString("\(error)")
     }
 }

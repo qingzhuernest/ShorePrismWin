@@ -1,17 +1,17 @@
-import Foundation
+import FoundationEssentials
 #if os(Windows)
 import WinSDK
 #elseif canImport(Darwin)
 import Darwin
 #endif
 
-public enum MappedFileError: Error, LocalizedError {
+public enum MappedFileError: Error, CustomStringConvertible {
     case openFailed(path: String, code: UInt32)
     case statFailed(path: String, code: UInt32)
     case notARegularFile(path: String)
     case mmapFailed(path: String, code: UInt32)
 
-    public var errorDescription: String? {
+    public var description: String {
         switch self {
         case let .openFailed(path, code):
             return "Failed to open \(path) (error \(code))"
@@ -35,7 +35,7 @@ public func normalizeWinPath(_ url: URL) -> String {
             p.removeFirst()
         }
     }
-    p = p.replacingOccurrences(of: "/", with: "\\")
+    p = p.replaceAll("/", with: "\\")
     #endif
     return p
 }

@@ -1,4 +1,4 @@
-# ShorePrism Windows 版使用指南（v2.4.3）
+# ShorePrism Windows 版使用指南（v2.5.0）
 
 ShorePrism 是一款面向 Windows 11 的本地全格式文件查看与离线工具箱。软件采用 WinUI 3 原生界面与 Swift 6.4 解析内核，提供单文件安装程序直接双击安装，无需预先配置任何外部运行库，所有文件均在本机离线处理。
 

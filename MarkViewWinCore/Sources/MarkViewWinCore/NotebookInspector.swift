@@ -1,4 +1,4 @@
-import Foundation
+import FoundationEssentials
 
 public struct NotebookOutputItem: Identifiable, Sendable, Codable {
     public let id: String
@@ -23,44 +23,49 @@ public struct ParsedNotebook: Sendable, Codable {
     public let cells: [NotebookCell]
 }
 
-/// Pure-Swift native Jupyter Notebook (`.ipynb`) parser.
+/// Pure-Swift native Jupyter Notebook (`.ipynb`) parser (FoundationEssentials only).
 public enum NotebookInspector {
     public static func parse(data: Data) -> ParsedNotebook? {
-        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let rawCells = root["cells"] as? [[String: Any]] else {
+        guard let rootVal = try? JSONDecoder().decode(MiniJSON.self, from: data),
+              let root = rootVal.objectValue,
+              let rawCells = root["cells"]?.arrayValue else {
             return nil
         }
 
-        let meta = root["metadata"] as? [String: Any]
-        let kernelspec = meta?["kernelspec"] as? [String: Any]
-        let langInfo = meta?["language_info"] as? [String: Any]
-        let kernelName = (kernelspec?["display_name"] as? String) ?? (kernelspec?["name"] as? String) ?? "Jupyter"
-        let language = (langInfo?["name"] as? String) ?? (kernelspec?["language"] as? String) ?? "python"
+        let meta = root["metadata"]?.objectValue
+        let kernelspec = meta?["kernelspec"]?.objectValue
+        let langInfo = meta?["language_info"]?.objectValue
+        let kernelName = kernelspec?["display_name"]?.stringValue ?? kernelspec?["name"]?.stringValue ?? "Jupyter"
+        let language = langInfo?["name"]?.stringValue ?? kernelspec?["language"]?.stringValue ?? "python"
 
         var cells: [NotebookCell] = []
-        for (idx, cell) in rawCells.enumerated() {
-            let type = (cell["cell_type"] as? String) ?? "code"
-            let execCount = cell["execution_count"] as? Int
+        for (idx, cellVal) in rawCells.enumerated() {
+            guard let cell = cellVal.objectValue else { continue }
+            let type = cell["cell_type"]?.stringValue ?? "code"
+            let execCount = cell["execution_count"]?.intValue
             let source = joinStringOrArray(cell["source"])
 
             var outputs: [NotebookOutputItem] = []
-            if let rawOutputs = cell["outputs"] as? [[String: Any]] {
-                for (oIdx, out) in rawOutputs.enumerated() {
-                    let outType = (out["output_type"] as? String) ?? ""
+            if let rawOutputs = cell["outputs"]?.arrayValue {
+                for (oIdx, outVal) in rawOutputs.enumerated() {
+                    guard let out = outVal.objectValue else { continue }
+                    let outType = out["output_type"]?.stringValue ?? ""
                     let oid = "\(idx)-o-\(oIdx)"
                     switch outType {
                     case "stream":
-                        let name = (out["name"] as? String) ?? "stdout"
+                        let name = out["name"]?.stringValue ?? "stdout"
                         let text = joinStringOrArray(out["text"])
                         if !text.isEmpty {
                             outputs.append(NotebookOutputItem(id: oid, kind: "stream", name: name, text: text, mimeType: nil, base64Data: nil))
                         }
                     case "execute_result", "display_data":
-                        if let dataDict = out["data"] as? [String: Any] {
-                            if let pngB64 = dataDict["image/png"] as? String {
-                                outputs.append(NotebookOutputItem(id: oid + "-png", kind: "image", name: "image/png", text: "", mimeType: "image/png", base64Data: pngB64.components(separatedBy: .whitespacesAndNewlines).joined()))
-                            } else if let jpgB64 = dataDict["image/jpeg"] as? String {
-                                outputs.append(NotebookOutputItem(id: oid + "-jpg", kind: "image", name: "image/jpeg", text: "", mimeType: "image/jpeg", base64Data: jpgB64.components(separatedBy: .whitespacesAndNewlines).joined()))
+                        if let dataDict = out["data"]?.objectValue {
+                            if let pngB64 = dataDict["image/png"]?.stringValue {
+                                let cleaned = String(pngB64.filter { !$0.isWhitespace && !$0.isNewline })
+                                outputs.append(NotebookOutputItem(id: oid + "-png", kind: "image", name: "image/png", text: "", mimeType: "image/png", base64Data: cleaned))
+                            } else if let jpgB64 = dataDict["image/jpeg"]?.stringValue {
+                                let cleaned = String(jpgB64.filter { !$0.isWhitespace && !$0.isNewline })
+                                outputs.append(NotebookOutputItem(id: oid + "-jpg", kind: "image", name: "image/jpeg", text: "", mimeType: "image/jpeg", base64Data: cleaned))
                             } else if let plain = dataDict["text/plain"] {
                                 let txt = joinStringOrArray(plain)
                                 if !txt.isEmpty {
@@ -69,8 +74,8 @@ public enum NotebookInspector {
                             }
                         }
                     case "error":
-                        let ename = (out["ename"] as? String) ?? "Error"
-                        let evalue = (out["evalue"] as? String) ?? ""
+                        let ename = out["ename"]?.stringValue ?? "Error"
+                        let evalue = out["evalue"]?.stringValue ?? ""
                         outputs.append(NotebookOutputItem(id: oid, kind: "error", name: ename, text: evalue, mimeType: nil, base64Data: nil))
                     default:
                         break
@@ -90,9 +95,10 @@ public enum NotebookInspector {
         return ParsedNotebook(kernelName: kernelName, language: language, cells: cells)
     }
 
-    private static func joinStringOrArray(_ value: Any?) -> String {
-        if let s = value as? String { return s }
-        if let arr = value as? [String] { return arr.joined() }
+    private static func joinStringOrArray(_ value: MiniJSON?) -> String {
+        guard let value else { return "" }
+        if let s = value.stringValue { return s }
+        if let arr = value.arrayValue { return arr.compactMap(\.stringValue).joined() }
         return ""
     }
 }

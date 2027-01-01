@@ -1,4 +1,7 @@
-import Foundation
+import FoundationEssentials
+#if os(Windows)
+import WinSDK
+#endif
 
 public struct FolderEntry: Identifiable, Sendable, Equatable, Codable {
     public let id: String
@@ -19,71 +22,82 @@ public struct FolderListing: Sendable, Codable {
     public let isTruncated: Bool
 }
 
-/// Fast pure-Swift folder & package scanner for Windows directories.
+/// Fast pure-Win32 recursive folder & package scanner (zero Foundation/ICU overhead).
 public enum WinFolderScanner {
     public static func list(url: URL, maxEntries: Int = 5000, includeHidden: Bool = false) -> FolderListing {
         let rootWin = normalizeWinPath(url)
-        let fm = FileManager.default
-        let rootPrefix = rootWin.hasSuffix("\\") ? rootWin : rootWin + "\\"
-
         var entries: [FolderEntry] = []
         var totalBytes: Int64 = 0
         var fileCount = 0
         var dirCount = 0
         var isTruncated = false
 
-        let options: FileManager.DirectoryEnumerationOptions = includeHidden ? [] : [.skipsHiddenFiles]
-        guard let enumerator = fm.enumerator(
-            at: url,
-            includingPropertiesForKeys: [.isDirectoryKey, .fileSizeKey],
-            options: options
-        ) else {
-            return FolderListing(rootPath: rootWin, entries: [], totalBytes: 0, fileCount: 0, directoryCount: 0, isTruncated: false)
+        #if os(Windows)
+        func walk(dirWin: String, relPrefix: String) {
+            if isTruncated { return }
+            let searchPattern = (dirWin.hasSuffix("\\") ? dirWin : dirWin + "\\") + "*"
+            var fd = WIN32_FIND_DATAW()
+            let handle: HANDLE? = searchPattern.withCString(encodedAs: UTF16.self) {
+                FindFirstFileW($0, &fd)
+            }
+            guard let h = handle, h != INVALID_HANDLE_VALUE else { return }
+            defer { FindClose(h) }
+
+            var subDirs: [(full: String, rel: String)] = []
+            repeat {
+                let name: String = withUnsafePointer(to: fd.cFileName) { ptr in
+                    ptr.withMemoryRebound(to: WCHAR.self, capacity: Int(MAX_PATH)) { wptr in
+                        String(decodingCString: wptr, as: UTF16.self)
+                    }
+                }
+                if name == "." || name == ".." || name.isEmpty { continue }
+                let attrs = fd.dwFileAttributes
+                let isHidden = (attrs & DWORD(FILE_ATTRIBUTE_HIDDEN)) != 0 || name.hasPrefix(".")
+                if !includeHidden && isHidden { continue }
+                let isDir = (attrs & DWORD(FILE_ATTRIBUTE_DIRECTORY)) != 0
+                let isReparse = (attrs & DWORD(FILE_ATTRIBUTE_REPARSE_POINT)) != 0
+
+                if entries.count >= maxEntries {
+                    isTruncated = true
+                    break
+                }
+
+                let full = (dirWin.hasSuffix("\\") ? dirWin : dirWin + "\\") + name
+                let rel = relPrefix.isEmpty ? name : "\(relPrefix)/\(name)"
+                let sz: Int64 = isDir ? 0 : ((Int64(fd.nFileSizeHigh) << 32) | Int64(fd.nFileSizeLow))
+
+                if isDir {
+                    dirCount += 1
+                    if !isReparse { subDirs.append((full, rel)) }
+                } else {
+                    fileCount += 1
+                    totalBytes += sz
+                }
+
+                entries.append(FolderEntry(
+                    id: rel,
+                    name: name,
+                    relativePath: rel,
+                    fullPath: full,
+                    isDirectory: isDir,
+                    fileSize: sz,
+                    formattedSize: isDir ? "--" : L10n.formatByteCount(sz)
+                ))
+            } while FindNextFileW(h, &fd)
+
+            for sub in subDirs {
+                if isTruncated { break }
+                walk(dirWin: sub.full, relPrefix: sub.rel)
+            }
         }
-
-        for case let itemURL as URL in enumerator {
-            if entries.count >= maxEntries {
-                isTruncated = true
-                break
-            }
-            let itemWin = normalizeWinPath(itemURL)
-            let rel: String
-            if itemWin.lowercased().hasPrefix(rootPrefix.lowercased()) {
-                rel = String(itemWin.dropFirst(rootPrefix.count)).replacingOccurrences(of: "\\", with: "/")
-            } else {
-                rel = itemURL.lastPathComponent
-            }
-
-            var isDirObj: ObjCBool = false
-            _ = fm.fileExists(atPath: itemWin, isDirectory: &isDirObj)
-            let isDir = isDirObj.boolValue
-            let sz: Int64
-            if isDir {
-                sz = 0
-                dirCount += 1
-            } else {
-                let attrs = try? fm.attributesOfItem(atPath: itemWin)
-                sz = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
-                totalBytes += sz
-                fileCount += 1
-            }
-
-            entries.append(FolderEntry(
-                id: rel,
-                name: itemURL.lastPathComponent,
-                relativePath: rel,
-                fullPath: itemWin,
-                isDirectory: isDir,
-                fileSize: sz,
-                formattedSize: isDir ? "--" : L10n.formatByteCount(sz)
-            ))
-        }
+        walk(dirWin: rootWin, relPrefix: "")
+        #endif
 
         entries.sort { lhs, rhs in
             if lhs.isDirectory != rhs.isDirectory {
                 return lhs.isDirectory
             }
-            return lhs.relativePath.localizedCaseInsensitiveCompare(rhs.relativePath) == .orderedAscending
+            return lhs.relativePath.lowercased() < rhs.relativePath.lowercased()
         }
 
         return FolderListing(

@@ -17,8 +17,8 @@
     <RuntimeIdentifier Condition="'$(Platform)' != 'x64' and '$(Platform)' != 'x86'">win-arm64</RuntimeIdentifier>
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
-    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
-    <SelfContained>true</SelfContained>
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
+    <SelfContained>false</SelfContained>
     <EnableMsixTooling>true</EnableMsixTooling>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -45,8 +45,8 @@
 
   <!-- Copy compiled Swift Core DLL matching target architecture -->
   <ItemGroup>
-    <None Include="..\MarkViewWinCore\.build-arm64\aarch64-unknown-windows-msvc\release\MarkViewWinCore.dll"
-          Condition="'$(Platform)' != 'x64' and '$(Platform)' != 'x86' and Exists('..\MarkViewWinCore\.build-arm64\aarch64-unknown-windows-msvc\release\MarkViewWinCore.dll')">
+    <None Include="..\MarkViewWinCore\.build-arm64-static\aarch64-unknown-windows-msvc\release\MarkViewWinCore.dll"
+          Condition="'$(Platform)' != 'x64' and '$(Platform)' != 'x86' and Exists('..\MarkViewWinCore\.build-arm64-static\aarch64-unknown-windows-msvc\release\MarkViewWinCore.dll')">
       <Link>MarkViewWinCore.dll</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

@@ -1,4 +1,4 @@
-import Foundation
+import FoundationEssentials
 #if os(Windows)
 import WinSDK
 #endif
@@ -31,12 +31,12 @@ public enum ArchiveFormat: String, Sendable, Codable {
     case unknown = "Unknown"
 }
 
-public enum ArchiveInspectorError: LocalizedError {
+public enum ArchiveInspectorError: Error, CustomStringConvertible {
     case passwordRequired
     case toolUnavailable(String)
     case listFailed(String)
 
-    public var errorDescription: String? {
+    public var description: String {
         switch self {
         case .passwordRequired:
             return L10n.s("该归档已加密目录头，需要口令", "Archive is encrypted and requires a password.")
@@ -175,7 +175,7 @@ public enum ArchiveInspector {
     private static var windowsTarPath: String? {
         #if os(Windows)
         let candidate = "C:\\Windows\\System32\\tar.exe"
-        return FileManager.default.fileExists(atPath: candidate) ? candidate : nil
+        return WinNativeHelper.fileExists(candidate) ? candidate : nil
         #else
         return "/usr/bin/tar"
         #endif
@@ -185,23 +185,19 @@ public enum ArchiveInspector {
         guard let tarExe = windowsTarPath else {
             throw ArchiveInspectorError.toolUnavailable("tar.exe")
         }
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: tarExe)
-        proc.arguments = ["-tvf", normalizeWinPath(url)]
-        let outPipe = Pipe()
-        proc.standardOutput = outPipe
-        proc.standardError = Pipe()
-        try proc.run()
-        let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
-        proc.waitUntilExit()
-        guard proc.terminationStatus == 0,
-              let stdout = String(data: outData, encoding: .utf8) ?? String(data: outData, encoding: .isoLatin1) else {
-            throw ArchiveInspectorError.listFailed("tar exit \(proc.terminationStatus)")
+        #if os(Windows)
+        guard let res = WinNativeHelper.runCaptureStdout(exePath: tarExe, arguments: ["-tvf", normalizeWinPath(url)]),
+              res.exitCode == 0 else {
+            throw ArchiveInspectorError.listFailed("tar failed")
         }
+        let stdout = decodeUTF8OrLatin1(res.data)
+        #else
+        let stdout = ""
+        #endif
         var entries: [ArchiveEntry] = []
         var totalUncomp: Int64 = 0
-        for rawLine in stdout.components(separatedBy: .newlines) {
-            let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+        for rawLine in stdout.splitLines() {
+            let line = rawLine.trimWS()
             guard !line.isEmpty else { continue }
             let isDir = line.hasPrefix("d")
             var tokens: [Substring] = []
@@ -234,23 +230,17 @@ public enum ArchiveInspector {
 
     private static func extractWithWindowsTar(_ entry: ArchiveEntry, from url: URL, maxBytes: Int) throws -> Data {
         guard let tarExe = windowsTarPath else { return Data() }
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: tarExe)
-        proc.arguments = ["-xOf", normalizeWinPath(url), entry.path]
-        let outPipe = Pipe()
-        proc.standardOutput = outPipe
-        proc.standardError = Pipe()
-        try proc.run()
-        let data = outPipe.fileHandleForReading.readData(ofLength: maxBytes)
-        if proc.isRunning { proc.terminate() }
-        proc.waitUntilExit()
-        return data
+        #if os(Windows)
+        return WinNativeHelper.runCaptureStdout(exePath: tarExe, arguments: ["-xOf", normalizeWinPath(url), entry.path], maxBytes: maxBytes)?.data ?? Data()
+        #else
+        return Data()
+        #endif
     }
 
     // MARK: - Pure-Swift ZIP64 Parser & Extractor (UTF-8 + Win32 GB18030)
 
     private static func decodeArchiveFilename(_ data: Data) -> String {
-        if let utf8 = String(data: data, encoding: .utf8) {
+        if let utf8 = decodeUTF8Strict(data) {
             return utf8
         }
         #if os(Windows)
@@ -268,7 +258,7 @@ public enum ArchiveInspector {
             if let s = decoded, !s.isEmpty { return s }
         }
         #endif
-        return String(data: data, encoding: .isoLatin1) ?? "entry"
+        return decodeLatin1(data)
     }
 
     private static func extractZIPEntry(_ entry: ArchiveEntry, from mapped: MappedFile, maxBytes: Int) -> Data {
@@ -443,10 +433,9 @@ public enum ArchiveInspector {
 
     private static func isTARHeader(_ bytes: [UInt8]) -> Bool {
         guard bytes.count >= 263 else { return false }
-        if String(bytes: bytes[257..<262], encoding: .ascii) == "ustar" { return true }
+        if decodeASCII(bytes[257..<262]) == "ustar" { return true }
         guard bytes.count >= 512, bytes[0] != 0 else { return false }
-        let chkStr = String(bytes: bytes[148..<156].prefix(while: { $0 != 0 }), encoding: .ascii)?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let chkStr = decodeASCII(bytes[148..<156].prefix(while: { $0 != 0 })).trimWS()
         guard let expected = Int(chkStr, radix: 8) else { return false }
         var sum = 0
         for i in 0..<512 {
@@ -464,9 +453,8 @@ public enum ArchiveInspector {
             if block.allSatisfy({ $0 == 0 }) { break }
             let name = parseTARName(block: block)
             guard !name.isEmpty else { break }
-            let sizeData = block.subdata(in: 124..<136)
-            let sizeStr = String(bytes: sizeData.prefix(while: { $0 != 0 }), encoding: .ascii)?
-                .trimmingCharacters(in: .whitespacesAndNewlines) ?? "0"
+            let sizeData = Array(block.subdata(in: 124..<136))
+            let sizeStr = decodeASCII(sizeData[...].prefix(while: { $0 != 0 })).trimWS()
             let fileSize = Int64(sizeStr, radix: 8) ?? 0
             let isDir = (block[156] == 0x35) || name.hasSuffix("/")
             entries.append(ArchiveEntry(
@@ -493,9 +481,8 @@ public enum ArchiveInspector {
             if block.allSatisfy({ $0 == 0 }) { break }
             let name = parseTARName(block: block)
             guard !name.isEmpty else { break }
-            let sizeData = block.subdata(in: 124..<136)
-            let sizeStr = String(bytes: sizeData.prefix(while: { $0 != 0 }), encoding: .ascii)?
-                .trimmingCharacters(in: .whitespacesAndNewlines) ?? "0"
+            let sizeData = Array(block.subdata(in: 124..<136))
+            let sizeStr = decodeASCII(sizeData[...].prefix(while: { $0 != 0 })).trimWS()
             let fileSize = Int64(sizeStr, radix: 8) ?? 0
             let isDir = (block[156] == 0x35) || name.hasSuffix("/")
             entries.append(ArchiveEntry(
@@ -514,13 +501,13 @@ public enum ArchiveInspector {
     }
 
     private static func parseTARName(block: Data) -> String {
-        let baseName = String(bytes: block.subdata(in: 0..<100).prefix(while: { $0 != 0 }), encoding: .utf8) ?? ""
-        let prefix = String(bytes: block.subdata(in: 345..<500).prefix(while: { $0 != 0 }), encoding: .utf8) ?? ""
+        let baseName = String(decoding: block.subdata(in: 0..<100).prefix(while: { $0 != 0 }), as: UTF8.self)
+        let prefix = String(decoding: block.subdata(in: 345..<500).prefix(while: { $0 != 0 }), as: UTF8.self)
         return (!prefix.isEmpty && !baseName.isEmpty) ? "\(prefix)/\(baseName)" : baseName
     }
 
     private static func normalizeZIPPath(_ path: String) -> String {
-        var s = path.replacingOccurrences(of: "\\", with: "/")
+        var s = path.replaceAll("\\", with: "/")
         while s.hasPrefix("/") { s.removeFirst() }
         return s.lowercased()
     }

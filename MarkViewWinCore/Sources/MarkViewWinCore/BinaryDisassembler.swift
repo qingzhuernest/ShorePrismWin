@@ -1,4 +1,4 @@
-import Foundation
+import FoundationEssentials
 #if canImport(ucrt)
 import ucrt
 #endif
@@ -139,7 +139,7 @@ public enum BinaryDisassembler {
             sections: [],
             summaryFields: [
                 KeyValueField(L10n.s("文件大小", "File Size"), L10n.formatByteCount(mapped.fileSize)),
-                KeyValueField(L10n.s("信息熵", "Shannon Entropy"), String(format: "%.2f / 8.00 (%@)", entropy, entropyLabel))
+                KeyValueField(L10n.s("信息熵", "Shannon Entropy"), "\(fixedDecimal(entropy, places: 2)) / 8.00 (\(entropyLabel))")
             ]
         )
     }
@@ -179,7 +179,7 @@ public enum BinaryDisassembler {
                     sections: parsed.sections,
                     summaryFields: [
                         KeyValueField(L10n.s("通用架构", "Universal Archs"), archNames),
-                        KeyValueField(L10n.s("当前切片偏移", "Active Slice Offset"), String(format: "0x%llX", chosen.offset))
+                        KeyValueField(L10n.s("当前切片偏移", "Active Slice Offset"), "0x\(hexStr(chosen.offset))")
                     ] + parsed.summaryFields
                 )
             }
@@ -252,8 +252,8 @@ public enum BinaryDisassembler {
                 KeyValueField(L10n.s("目标架构", "Architecture"), archName),
                 KeyValueField(L10n.s("文件类型", "File Type"), fileTypeName),
                 KeyValueField("Load Commands", "\(ncmds)"),
-                KeyValueField(L10n.s("代码段 (__text)", "Code Section"), String(format: "0x%llX (%@)", textOff, L10n.formatByteCount(textSize))),
-                KeyValueField(L10n.s("信息熵", "Entropy"), String(format: "%.2f (%@)", entropy, entropyLabel))
+                KeyValueField(L10n.s("代码段 (__text)", "Code Section"), "0x\(hexStr(textOff)) (\(L10n.formatByteCount(textSize)))"),
+                KeyValueField(L10n.s("信息熵", "Entropy"), "\(fixedDecimal(entropy, places: 2)) (\(entropyLabel))")
             ]
         )
     }
@@ -272,7 +272,7 @@ public enum BinaryDisassembler {
         case 0x28: archName = "ARM (32-bit)"; suggested = .arm64
         case 0x03: archName = "x86 (32-bit)"; suggested = .x86_64
         case 0xF3: archName = "RISC-V"; suggested = .arm64
-        default: archName = String(format: "ELF Machine 0x%02X", eMachine); suggested = .x86_64
+        default: archName = "ELF Machine 0x\(hexStr(eMachine, minWidth: 2))"; suggested = .x86_64
         }
 
         let typeName: String
@@ -331,8 +331,8 @@ public enum BinaryDisassembler {
                 KeyValueField(L10n.s("格式", "Format"), is64 ? "ELF 64-bit" : "ELF 32-bit"),
                 KeyValueField(L10n.s("目标架构", "Architecture"), archName),
                 KeyValueField(L10n.s("文件类型", "File Type"), typeName),
-                KeyValueField(L10n.s("入口地址", "Entry Point"), String(format: "0x%llX", entry)),
-                KeyValueField(L10n.s("信息熵", "Entropy"), String(format: "%.2f (%@)", entropy, entropyLabel))
+                KeyValueField(L10n.s("入口地址", "Entry Point"), "0x\(hexStr(entry))"),
+                KeyValueField(L10n.s("信息熵", "Entropy"), "\(fixedDecimal(entropy, places: 2)) (\(entropyLabel))")
             ]
         )
     }
@@ -353,7 +353,7 @@ public enum BinaryDisassembler {
         case 0x8664: archName = "x86_64 (AMD64)"; suggested = .x86_64
         case 0xAA64: archName = "ARM64 (AArch64)"; suggested = .arm64
         case 0x014C: archName = "x86 (i386)"; suggested = .x86_64
-        default: archName = String(format: "PE Machine 0x%04X", machine); suggested = .x86_64
+        default: archName = "PE Machine 0x\(hexStr(machine, minWidth: 4))"; suggested = .x86_64
         }
 
         var sections: [BinarySectionInfo] = []
@@ -383,7 +383,7 @@ public enum BinaryDisassembler {
                 KeyValueField(L10n.s("格式", "Format"), "Windows PE"),
                 KeyValueField(L10n.s("目标架构", "Architecture"), archName),
                 KeyValueField(L10n.s("区段数", "Sections"), "\(numSections)"),
-                KeyValueField(L10n.s("信息熵", "Entropy"), String(format: "%.2f (%@)", entropy, entropyLabel))
+                KeyValueField(L10n.s("信息熵", "Entropy"), "\(fixedDecimal(entropy, places: 2)) (\(entropyLabel))")
             ]
         )
     }
@@ -421,7 +421,7 @@ public enum BinaryDisassembler {
             summaryFields: [
                 KeyValueField(L10n.s("格式", "Format"), "WebAssembly v\(ver)"),
                 KeyValueField(L10n.s("区段数", "Sections"), "\(sections.count)"),
-                KeyValueField(L10n.s("信息熵", "Entropy"), String(format: "%.2f (%@)", entropy, entropyLabel))
+                KeyValueField(L10n.s("信息熵", "Entropy"), "\(fixedDecimal(entropy, places: 2)) (\(entropyLabel))")
             ]
         )
     }
@@ -440,8 +440,8 @@ public enum BinaryDisassembler {
         let u32be = b.count >= 4 ? readUInt32BE(b, 0) : nil
         let u64le = b.count >= 8 ? readUInt64LE(b, 0) : nil
 
-        let f32Str: String = u32le.map { String(format: "%.6g", Float(bitPattern: $0)) } ?? "—"
-        let f64Str: String = u64le.map { String(format: "%.10g", Double(bitPattern: $0)) } ?? "—"
+        let f32Str: String = u32le.map { "\(Float(bitPattern: $0))" } ?? "—"
+        let f64Str: String = u64le.map { "\(Double(bitPattern: $0))" } ?? "—"
 
         let utf8Raw = String(decoding: b.prefix(24), as: UTF8.self)
             .map { $0.isNewline || $0.asciiValue.map({ $0 < 0x20 }) == true ? "·" : String($0) }
@@ -449,14 +449,13 @@ public enum BinaryDisassembler {
         let utf16Str: String = {
             let evenLen = (min(b.count, 24) / 2) * 2
             guard evenLen >= 2 else { return "—" }
-            let s = String(data: Data(b[0..<evenLen]), encoding: .utf16LittleEndian) ?? ""
+            let s = decodeUTF16(Data(b[0..<evenLen]), bigEndian: false)
             return s.map { $0.isNewline || ($0.asciiValue ?? 0x40) < 0x20 ? "·" : String($0) }.joined()
         }()
 
         var tsStr: String? = nil
         if let u32 = u32le, u32 >= 631_152_000 && u32 <= 4_102_444_800 {
-            let fmt = ISO8601DateFormatter()
-            tsStr = fmt.string(from: Date(timeIntervalSince1970: TimeInterval(u32)))
+            tsStr = iso8601UTC(unixSeconds: u32)
         }
 
         let arm64Text: String = {
@@ -472,7 +471,7 @@ public enum BinaryDisassembler {
 
         return DataInspectorResult(
             offset: offset, byteCount: b.count, binaryBits: bits,
-            int8Val: "\(i8)", uint8Val: "\(u8) (0x\(String(format: "%02X", u8)))",
+            int8Val: "\(i8)", uint8Val: "\(u8) (0x\(hexStr(u8, minWidth: 2)))",
             int16LE: u16le.map { "\(Int16(bitPattern: $0))" } ?? "—",
             uint16LE: u16le.map { "\($0)" } ?? "—",
             int16BE: u16be.map { "\(Int16(bitPattern: $0))" } ?? "—",
@@ -520,8 +519,8 @@ public enum BinaryDisassembler {
     }
 
     public static func decodeARM64Word(_ w: UInt32, fileOffset: Int64, virtualAddr: UInt64) -> DisassemblyLine {
-        let addrHex = String(format: "0x%08llX", virtualAddr)
-        let bytesHex = String(format: "%02X %02X %02X %02X", UInt8(w & 0xFF), UInt8((w >> 8) & 0xFF), UInt8((w >> 16) & 0xFF), UInt8((w >> 24) & 0xFF))
+        let addrHex = "0x\(hexStr(virtualAddr, minWidth: 8))"
+        let bytesHex = "\(hexStr(UInt8(w & 0xFF), minWidth: 2)) \(hexStr(UInt8((w >> 8) & 0xFF), minWidth: 2)) \(hexStr(UInt8((w >> 16) & 0xFF), minWidth: 2)) \(hexStr(UInt8((w >> 24) & 0xFF), minWidth: 2))"
         func line(_ mn: String, _ ops: String = "", _ cmt: String = "", branch: Bool = false) -> DisassemblyLine {
             DisassemblyLine(id: fileOffset, addressHex: addrHex, bytesHex: bytesHex, mnemonic: mn, operands: ops, comment: cmt, isBranch: branch)
         }
@@ -535,10 +534,10 @@ public enum BinaryDisassembler {
         if w == 0xD503245F { return line("bti c", "", L10n.s("分支目标标识", "Branch target landing pad")) }
 
         if (w & 0xFFE0001F) == 0xD4000001 {
-            return line("svc", String(format: "#0x%X", (w >> 5) & 0xFFFF), L10n.s("系统调用", "Supervisor call"))
+            return line("svc", "#0x\(hexStr((w >> 5) & 0xFFFF))", L10n.s("系统调用", "Supervisor call"))
         }
         if (w & 0xFFE0001F) == 0xD4200000 {
-            return line("brk", String(format: "#0x%X", (w >> 5) & 0xFFFF), L10n.s("调试断点", "Breakpoint trap"))
+            return line("brk", "#0x\(hexStr((w >> 5) & 0xFFFF))", L10n.s("调试断点", "Breakpoint trap"))
         }
 
         let top6 = w >> 26
@@ -546,7 +545,7 @@ public enum BinaryDisassembler {
             let imm26 = Int64(signExtend(w & 0x03FF_FFFF, bits: 26)) * 4
             let target = UInt64(bitPattern: Int64(bitPattern: virtualAddr) &+ imm26)
             let isCall = top6 == 0x25
-            return line(isCall ? "bl" : "b", String(format: "0x%llX", target), isCall ? L10n.s("调用子函数", "Call function") : L10n.s("无条件跳转", "Unconditional jump"), branch: true)
+            return line(isCall ? "bl" : "b", "0x\(hexStr(target))", isCall ? L10n.s("调用子函数", "Call function") : L10n.s("无条件跳转", "Unconditional jump"), branch: true)
         }
         if (w & 0xFFFFFC1F) == 0xD61F0000 { return line("br", reg64(Int((w >> 5) & 0x1F)), L10n.s("寄存器间接跳转", "Indirect branch"), branch: true) }
         if (w & 0xFFFFFC1F) == 0xD63F0000 { return line("blr", reg64(Int((w >> 5) & 0x1F)), L10n.s("寄存器间接调用", "Indirect call"), branch: true) }
@@ -556,14 +555,14 @@ public enum BinaryDisassembler {
             let condNames = ["eq","ne","hs","lo","mi","pl","vs","vc","hi","ls","ge","lt","gt","le","al","nv"]
             let imm19 = Int64(signExtend((w >> 5) & 0x7FFFF, bits: 19)) * 4
             let target = UInt64(bitPattern: Int64(bitPattern: virtualAddr) &+ imm19)
-            return line("b.\(condNames[Int(w & 0xF)])", String(format: "0x%llX", target), L10n.s("条件跳转", "Conditional branch"), branch: true)
+            return line("b.\(condNames[Int(w & 0xF)])", "0x\(hexStr(target))", L10n.s("条件跳转", "Conditional branch"), branch: true)
         }
         if (w & 0x7E000000) == 0x34000000 {
             let sf = (w >> 31) & 1; let op = (w >> 24) & 1; let rt = Int(w & 0x1F)
             let imm19 = Int64(signExtend((w >> 5) & 0x7FFFF, bits: 19)) * 4
             let target = UInt64(bitPattern: Int64(bitPattern: virtualAddr) &+ imm19)
             let reg = sf == 1 ? reg64(rt) : reg32(rt)
-            return line(op == 1 ? "cbnz" : "cbz", "\(reg), \(String(format: "0x%llX", target))", op == 1 ? L10n.s("非零则跳转", "Branch if non-zero") : L10n.s("为零则跳转", "Branch if zero"), branch: true)
+            return line(op == 1 ? "cbnz" : "cbz", "\(reg), 0x\(hexStr(target))", op == 1 ? L10n.s("非零则跳转", "Branch if non-zero") : L10n.s("为零则跳转", "Branch if zero"), branch: true)
         }
         if (w & 0x1F000000) == 0x10000000 {
             let isPage = (w >> 31) & 1 == 1
@@ -571,25 +570,25 @@ public enum BinaryDisassembler {
             let rd = Int(w & 0x1F)
             if isPage {
                 let target = UInt64(bitPattern: Int64(bitPattern: virtualAddr & ~0xFFF) &+ (Int64(signExtend(raw, bits: 21)) << 12))
-                return line("adrp", "\(reg64(rd)), \(String(format: "0x%llX", target))", L10n.s("加载 4KB 页基址", "Load 4KB page address"))
+                return line("adrp", "\(reg64(rd)), 0x\(hexStr(target))", L10n.s("加载 4KB 页基址", "Load 4KB page address"))
             } else {
                 let target = UInt64(bitPattern: Int64(bitPattern: virtualAddr) &+ Int64(signExtend(raw, bits: 21)))
-                return line("adr", "\(reg64(rd)), \(String(format: "0x%llX", target))", L10n.s("计算 PC 相对地址", "PC-relative address"))
+                return line("adr", "\(reg64(rd)), 0x\(hexStr(target))", L10n.s("计算 PC 相对地址", "PC-relative address"))
             }
         }
         if (w & 0x1F800000) == 0x12800000 {
             let sf = (w >> 31) & 1; let opc = (w >> 29) & 0x3; let hw = ((w >> 21) & 0x3) * 16; let imm16 = (w >> 5) & 0xFFFF; let rd = Int(w & 0x1F)
             let reg = sf == 1 ? reg64(rd) : reg32(rd)
             let mn = opc == 0 ? "movn" : (opc == 2 ? "movz" : "movk")
-            return line(mn, "\(reg), \(String(format: "#0x%X", imm16))\(hw > 0 ? ", lsl #\(hw)" : "")", L10n.s("加载立即数", "Move immediate"))
+            return line(mn, "\(reg), #0x\(hexStr(imm16))\(hw > 0 ? ", lsl #\(hw)" : "")", L10n.s("加载立即数", "Move immediate"))
         }
         if (w & 0x1F000000) == 0x11000000 {
             let sf = (w >> 31) & 1; let op = (w >> 30) & 1; let s = (w >> 29) & 1; let sh = (w >> 22) & 1
             let imm12 = ((w >> 10) & 0xFFF) << (sh == 1 ? 12 : 0)
             let rn = Int((w >> 5) & 0x1F); let rd = Int(w & 0x1F)
             let rRd = sf == 1 ? reg64SP(rd) : reg32SP(rd); let rRn = sf == 1 ? reg64SP(rn) : reg32SP(rn)
-            if op == 1 && s == 1 && rd == 31 { return line("cmp", "\(rRn), \(String(format: "#0x%X", imm12))", L10n.s("比较立即数", "Compare immediate")) }
-            return line((op == 0 ? "add" : "sub") + (s == 1 ? "s" : ""), "\(rRd), \(rRn), \(String(format: "#0x%X", imm12))")
+            if op == 1 && s == 1 && rd == 31 { return line("cmp", "\(rRn), #0x\(hexStr(imm12))", L10n.s("比较立即数", "Compare immediate")) }
+            return line((op == 0 ? "add" : "sub") + (s == 1 ? "s" : ""), "\(rRd), \(rRn), #0x\(hexStr(imm12))")
         }
         if (w & 0x7FE0FFE0) == 0x2A0003E0 {
             let sf = (w >> 31) & 1; let rm = Int((w >> 16) & 0x1F); let rd = Int(w & 0x1F)
@@ -610,20 +609,20 @@ public enum BinaryDisassembler {
             let rn = Int((w >> 5) & 0x1F); let rt = Int(w & 0x1F)
             let reg = size == 3 ? reg64(rt) : reg32(rt)
             let mn = (opc == 1 ? "ldr" : "str") + (size == 0 ? "b" : (size == 1 ? "h" : ""))
-            let addr = imm12 == 0 ? "[\(reg64SP(rn))]" : "[\(reg64SP(rn)), #\(String(format: "0x%X", imm12))]"
+            let addr = imm12 == 0 ? "[\(reg64SP(rn))]" : "[\(reg64SP(rn)), #0x\(hexStr(imm12))]"
             return line(mn, "\(reg), \(addr)")
         }
-        return line(".word", String(format: "0x%08X", w))
+        return line(".word", "0x\(hexStr(w, minWidth: 8))")
     }
 
     public static func decodeX86Instruction(bytes: [UInt8], index: Int, fileOffset: Int64, virtualAddr: UInt64) -> (DisassemblyLine, Int) {
-        let addrHex = String(format: "0x%08llX", virtualAddr)
+        let addrHex = "0x\(hexStr(virtualAddr, minWidth: 8))"
         let b0 = bytes[index]
         let reg64Names = ["rax","rcx","rdx","rbx","rsp","rbp","rsi","rdi","r8","r9","r10","r11","r12","r13","r14","r15"]
 
         func makeLine(_ len: Int, _ mn: String, _ ops: String = "", _ cmt: String = "", branch: Bool = false) -> (DisassemblyLine, Int) {
             let actual = min(len, bytes.count - index)
-            let hex = bytes[index..<(index + actual)].map { String(format: "%02X", $0) }.joined(separator: " ")
+            let hex = bytes[index..<(index + actual)].map { hexStr($0, minWidth: 2) }.joined(separator: " ")
             return (DisassemblyLine(id: fileOffset, addressHex: addrHex, bytesHex: hex, mnemonic: mn, operands: ops, comment: cmt, isBranch: branch), actual)
         }
 
@@ -640,23 +639,23 @@ public enum BinaryDisassembler {
         if (b0 == 0xE8 || b0 == 0xE9) && index + 5 <= bytes.count {
             let rel = Int64(Int32(bitPattern: readUInt32LE(bytes, index + 1)))
             let target = UInt64(bitPattern: Int64(bitPattern: virtualAddr) &+ 5 &+ rel)
-            return makeLine(5, b0 == 0xE8 ? "call" : "jmp", String(format: "0x%llX", target), b0 == 0xE8 ? L10n.s("调用函数", "Call subroutine") : L10n.s("无条件跳转", "Jump"), branch: true)
+            return makeLine(5, b0 == 0xE8 ? "call" : "jmp", "0x\(hexStr(target))", b0 == 0xE8 ? L10n.s("调用函数", "Call subroutine") : L10n.s("无条件跳转", "Jump"), branch: true)
         }
         if b0 == 0xEB && index + 2 <= bytes.count {
             let target = UInt64(bitPattern: Int64(bitPattern: virtualAddr) &+ 2 &+ Int64(Int8(bitPattern: bytes[index + 1])))
-            return makeLine(2, "jmp", String(format: "0x%llX", target), L10n.s("短跳转", "Short jump"), branch: true)
+            return makeLine(2, "jmp", "0x\(hexStr(target))", L10n.s("短跳转", "Short jump"), branch: true)
         }
         if b0 >= 0x70 && b0 <= 0x7F && index + 2 <= bytes.count {
             let jcc = ["jo","jno","jb","jae","je","jne","jbe","ja","js","jns","jp","jnp","jl","jge","jle","jg"]
             let target = UInt64(bitPattern: Int64(bitPattern: virtualAddr) &+ 2 &+ Int64(Int8(bitPattern: bytes[index + 1])))
-            return makeLine(2, jcc[Int(b0 - 0x70)], String(format: "0x%llX", target), L10n.s("条件跳转", "Conditional jump"), branch: true)
+            return makeLine(2, jcc[Int(b0 - 0x70)], "0x\(hexStr(target))", L10n.s("条件跳转", "Conditional jump"), branch: true)
         }
         if b0 == 0x48 && index + 3 <= bytes.count {
             let op = bytes[index + 1]; let modrm = bytes[index + 2]
             if op == 0x89 && modrm == 0xE5 { return makeLine(3, "mov", "rbp, rsp", L10n.s("建立函数栈帧", "Setup stack frame")) }
             if op == 0x83 && (modrm == 0xEC || modrm == 0xC4) && index + 4 <= bytes.count {
                 let isSub = modrm == 0xEC
-                return makeLine(4, isSub ? "sub" : "add", String(format: "rsp, 0x%X", bytes[index + 3]), isSub ? L10n.s("分配栈空间", "Allocate stack") : L10n.s("释放栈空间", "Release stack"))
+                return makeLine(4, isSub ? "sub" : "add", "rsp, 0x\(hexStr(bytes[index + 3]))", isSub ? L10n.s("分配栈空间", "Allocate stack") : L10n.s("释放栈空间", "Release stack"))
             }
             if op == 0x89 && (modrm & 0xC0) == 0xC0 { return makeLine(3, "mov", "\(reg64Names[Int(modrm & 0x7)]), \(reg64Names[Int((modrm >> 3) & 0x7)])") }
             if op == 0x31 && (modrm & 0xC0) == 0xC0 {
@@ -664,7 +663,7 @@ public enum BinaryDisassembler {
                 return makeLine(3, "xor", "\(dst), \(src)", dst == src ? L10n.s("清零寄存器", "Zero register") : "")
             }
         }
-        return makeLine(1, ".byte", String(format: "0x%02X", b0))
+        return makeLine(1, ".byte", "0x\(hexStr(b0, minWidth: 2))")
     }
 
     private static func reg64(_ r: Int) -> String { r == 31 ? "xzr" : "x\(r)" }
@@ -679,7 +678,7 @@ public enum BinaryDisassembler {
         case 0x01000007: return "x86_64 (Intel)"
         case 0x0000000C: return "ARM (32-bit)"
         case 0x00000007: return "x86 (32-bit)"
-        default: return String(format: "CPU 0x%X", cpu)
+        default: return "CPU 0x\(hexStr(cpu))"
         }
     }
 
@@ -712,6 +711,6 @@ public enum BinaryDisassembler {
         let end = min(b.count, o + maxLen)
         var slice: [UInt8] = []
         for i in o..<end { if b[i] == 0 { break }; slice.append(b[i]) }
-        return String(bytes: slice, encoding: .utf8) ?? ""
+        return String(decoding: slice, as: UTF8.self)
     }
 }

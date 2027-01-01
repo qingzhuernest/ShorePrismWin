@@ -16,8 +16,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("ShorePrism for Windows Installer")]
 [assembly: AssemblyProduct("ShorePrism")]
 [assembly: AssemblyCompany("Markshore")]
-[assembly: AssemblyVersion("2.4.3.0")]
-[assembly: AssemblyFileVersion("2.4.3.0")]
+[assembly: AssemblyVersion("2.5.0.0")]
+[assembly: AssemblyFileVersion("2.5.0.0")]
 
 namespace ShorePrismInstaller
 {
@@ -180,10 +180,25 @@ namespace ShorePrismInstaller
                     }
                 }
 
-                // Wait for existing ShorePrism processes to close
-                if (onProgress != null) onProgress(10, "正在准备目标安装目录...");
+                // Wait for existing ShorePrism processes to close, then wipe stale old files so upgrades stay lean
+                if (onProgress != null) onProgress(10, "正在清理旧版本并准备安装目录...");
                 StopRunningInstances(waitPid);
 
+                if (Directory.Exists(installDir))
+                {
+                    try
+                    {
+                        foreach (string oldFile in Directory.GetFiles(installDir))
+                        {
+                            try { File.Delete(oldFile); } catch { }
+                        }
+                        foreach (string oldDir in Directory.GetDirectories(installDir))
+                        {
+                            try { Directory.Delete(oldDir, true); } catch { }
+                        }
+                    }
+                    catch { }
+                }
                 Directory.CreateDirectory(installDir);
 
                 // Stream-decompress chunks and write files sequentially
@@ -289,7 +304,7 @@ namespace ShorePrismInstaller
                         if (uk != null)
                         {
                             uk.SetValue("DisplayName", "ShorePrism", RegistryValueKind.String);
-                            uk.SetValue("DisplayVersion", "2.4.3", RegistryValueKind.String);
+                            uk.SetValue("DisplayVersion", "2.5.0", RegistryValueKind.String);
                             uk.SetValue("Publisher", "Markshore", RegistryValueKind.String);
                             uk.SetValue("DisplayIcon", icoPath, RegistryValueKind.String);
                             uk.SetValue("InstallLocation", installDir, RegistryValueKind.String);
@@ -535,7 +550,7 @@ namespace ShorePrismInstaller
                 "x64";
 #endif
             Label subLbl = new Label();
-            subLbl.Text = string.Format("版本 2.4.3 ({0}) · 本地全格式文件查看与离线工具箱", archLabel);
+            subLbl.Text = string.Format("版本 2.5.0 ({0}) · 本地全格式文件查看与离线工具箱", archLabel);
             subLbl.Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Regular);
             subLbl.ForeColor = Color.FromArgb(96, 96, 96);
             subLbl.AutoSize = true;

@@ -1,4 +1,7 @@
-import Foundation
+import FoundationEssentials
+#if canImport(ucrt)
+import ucrt
+#endif
 import MarkViewWinCore
 
 var passed = 0
@@ -17,7 +20,8 @@ func check(_ name: String, _ condition: Bool) {
 /// Builds a minimal valid RFC-1951/PKZIP fixture with a UTF-8 Chinese filename and a stored entry
 /// so MarkViewWinBench runs self-contained on any clean clone or CI runner.
 func createSelfContainedTestZip() -> String {
-    let tmpPath = (NSTemporaryDirectory() as NSString).appendingPathComponent("sp_bench_fixture.zip")
+    let tmpURL = FileManager.default.temporaryDirectory.appendingPathComponent("sp_bench_fixture.zip")
+    let tmpPath = normalizeWinPath(tmpURL)
     let entries: [(name: String, body: Data)] = [
         ("MarkView/README.md", Data("# ShorePrism Benchmark Fixture\nNative Swift Core on Windows.\n".utf8)),
         ("docs/ShorePrism_使用指南.md", Data("中文 UTF-8 文件名归档测试\n".utf8))
@@ -134,8 +138,8 @@ if let listing = try? ArchiveInspector.list(url: zipURL) {
     check("ArchiveInspector lists ZIP entries", listing.entries.count >= 2)
     let hasChineseDoc = listing.entries.contains { $0.path.contains("ShorePrism_使用指南.md") }
     check("ArchiveInspector preserves UTF-8 Chinese filename", hasChineseDoc)
-    if let readmeData = ArchiveInspector.extractZIPFile(named: "MarkView/README.md", from: zipURL),
-       let readmeStr = String(data: readmeData, encoding: .utf8) {
+    if let readmeData = ArchiveInspector.extractZIPFile(named: "MarkView/README.md", from: zipURL) {
+        let readmeStr = String(decoding: readmeData, as: UTF8.self)
         check("ArchiveInspector extracts MarkView/README.md", readmeStr.contains("ShorePrism"))
     } else {
         check("ArchiveInspector extracts MarkView/README.md", false)
@@ -161,7 +165,10 @@ if FileManager.default.fileExists(atPath: notepadPath) {
 }
 
 // 4. Test PostQuantumPrimitives SHA3-256 NIST test vector ("abc")
-let sha3abc = KeccakSponge.sha3_256(Data("abc".utf8)).map { String(format: "%02x", $0) }.joined()
+let sha3abc = KeccakSponge.sha3_256(Data("abc".utf8)).map { b -> String in
+    let s = String(b, radix: 16, uppercase: false)
+    return s.count == 1 ? "0" + s : s
+}.joined()
 check("NIST FIPS 202 SHA3-256('abc') exact vector", sha3abc == "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532")
 
 // 5. Test StructuredDataParser CSV

@@ -38,7 +38,7 @@ public sealed record UpdateCheckResult(
 /// </summary>
 public static class AutoUpdateService
 {
-    public const string CurrentVersion = "2.4.3";
+    public const string CurrentVersion = "2.5.0";
 
     private static readonly string AppDataDir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

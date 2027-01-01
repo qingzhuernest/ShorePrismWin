@@ -1,4 +1,4 @@
-import Foundation
+import FoundationEssentials
 
 public enum ViewerRoute: String, CaseIterable, Identifiable, Sendable, Codable {
     case svg
@@ -113,17 +113,21 @@ public enum FileSniffer {
         let ext = url.pathExtension.lowercased()
         let fileName = url.lastPathComponent
 
-        var isDir: ObjCBool = false
-        if FileManager.default.fileExists(atPath: winPath, isDirectory: &isDir), isDir.boolValue {
+        #if os(Windows)
+        if WinNativeHelper.isDirectory(winPath) {
             return inspectDirectory(winPath: winPath, fileName: fileName, ext: ext)
         }
+        #endif
 
         let size: Int64
         if let mapped = try? MappedFile(url: url) {
             size = mapped.fileSize
         } else {
-            let attrs = try? FileManager.default.attributesOfItem(atPath: winPath)
-            size = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
+            #if os(Windows)
+            size = WinNativeHelper.fileSize(winPath)
+            #else
+            size = 0
+            #endif
         }
 
         let header = readHeaderBytes(url: url, maxBytes: 4096)
@@ -187,9 +191,10 @@ public enum FileSniffer {
         if let mapped = try? MappedFile(url: url) {
             return mapped.readBytes(offset: 0, length: maxBytes)
         }
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return Data() }
-        defer { try? handle.close() }
-        return (try? handle.read(upToCount: maxBytes)) ?? Data()
+        if let raw = try? Data(contentsOf: url) {
+            return Data(raw.prefix(maxBytes))
+        }
+        return Data()
     }
 
     private static func buildAvailableRoutes(
@@ -268,11 +273,11 @@ public enum FileSniffer {
             return MagicMatch(formatName: ext == "cur" ? "Windows Cursor (CUR)" : "Icon Image (ICO)", mimeType: "image/x-icon", magicSummary: "ICO / CUR", route: .image, isBinary: true, isZipContainer: false)
         }
         if asciiPrefix("ftyp", at: 4) && count >= 12 {
-            let brand = String(bytes: bytes[8..<12], encoding: .ascii) ?? ""
+            let brand = decodeASCII(bytes[8..<12])
             if ["heic", "heix", "hevc", "mif1", "msf1", "avif", "avis"].contains(brand) {
                 return MagicMatch(formatName: "HEIF / AVIF Image (\(brand))", mimeType: brand.hasPrefix("avi") ? "image/avif" : "image/heic", magicSummary: "ftyp\(brand)", route: .webSandbox, isBinary: true, isZipContainer: false)
             }
-            return MagicMatch(formatName: "ISO Media (\(brand.trimmingCharacters(in: .whitespaces)))", mimeType: ext == "m4a" ? "audio/mp4" : "video/mp4", magicSummary: "ftyp\(brand)", route: .media, isBinary: true, isZipContainer: false)
+            return MagicMatch(formatName: "ISO Media (\(brand.trimWS()))", mimeType: ext == "m4a" ? "audio/mp4" : "video/mp4", magicSummary: "ftyp\(brand)", route: .media, isBinary: true, isZipContainer: false)
         }
 
         // 3. Audio / Video
@@ -383,7 +388,7 @@ public enum FileSniffer {
 
         // 12. Text-Header & Specialized Visual Text Formats
         if let textSample = decodeHeaderText(header) {
-            let trimmed = textSample.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmed = textSample.trimWS()
             let trimmedLower = trimmed.lowercased()
 
             let isSVG = ext == "svg" || ((ext.isEmpty || ext == "xml") && (trimmedLower.hasPrefix("<svg") || (trimmedLower.hasPrefix("<?xml") && trimmedLower.contains("<svg"))))
@@ -448,15 +453,15 @@ public enum FileSniffer {
 
     private static func decodeHeaderText(_ data: Data) -> String? {
         if data.starts(with: [0xEF, 0xBB, 0xBF]) {
-            return String(data: data.dropFirst(3), encoding: .utf8)
+            return decodeUTF8Strict(Data(data.dropFirst(3)))
         }
         if data.starts(with: [0xFF, 0xFE]) {
-            return String(data: data.dropFirst(2), encoding: .utf16LittleEndian)
+            return decodeUTF16(Data(data.dropFirst(2)), bigEndian: false)
         }
         if data.starts(with: [0xFE, 0xFF]) {
-            return String(data: data.dropFirst(2), encoding: .utf16BigEndian)
+            return decodeUTF16(Data(data.dropFirst(2)), bigEndian: true)
         }
-        return String(data: data, encoding: .utf8)
+        return decodeUTF8Strict(data)
     }
 
     public static func isLikelyBinary(_ data: Data) -> Bool {
@@ -480,6 +485,6 @@ public enum FileSniffer {
     }
 
     private static func hexPreview(bytes: [UInt8], maxCount: Int) -> String {
-        bytes.prefix(maxCount).map { String(format: "%02X", $0) }.joined(separator: " ")
+        bytes.prefix(maxCount).map { hexStr($0, minWidth: 2) }.joined(separator: " ")
     }
 }

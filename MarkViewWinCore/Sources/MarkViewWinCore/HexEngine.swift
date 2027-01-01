@@ -1,4 +1,4 @@
-import Foundation
+import FoundationEssentials
 
 public struct HexRow: Identifiable, Sendable, Equatable, Codable {
     public let id: Int64 // byte offset
@@ -43,7 +43,7 @@ public enum HexEngine {
             for i in 0..<bytesPerRow {
                 if i < count {
                     let b = rowBytes[i]
-                    hexParts.append(String(format: "%02X", b))
+                    hexParts.append(hexStr(b, minWidth: 2))
                     if b >= 0x20 && b <= 0x7E {
                         asciiChars.append(Character(UnicodeScalar(b)))
                     } else {
@@ -59,7 +59,7 @@ public enum HexEngine {
             let right = hexParts[8..<16].joined(separator: " ")
             rows.append(HexRow(
                 id: rowOffset,
-                offsetHex: String(format: "%08llX", rowOffset),
+                offsetHex: hexStr(rowOffset, minWidth: 8),
                 bytes: rowBytes,
                 hexColumns: "\(left)  \(right)",
                 asciiColumn: asciiChars
@@ -88,10 +88,11 @@ public enum HexEngine {
             } else {
                 if startIdx >= 0 {
                     let len = i - startIdx
-                    if len >= minLength, let s = String(bytes: bytes[startIdx..<i], encoding: .ascii) {
+                    if len >= minLength {
+                        let s = decodeASCII(bytes[startIdx..<i])
                         results.append(ExtractedStringEntry(
                             id: Int64(startIdx),
-                            offsetHex: String(format: "0x%08X", startIdx),
+                            offsetHex: "0x" + hexStr(startIdx, minWidth: 8),
                             text: s
                         ))
                         if results.count >= maxResults { return results }
@@ -102,10 +103,11 @@ public enum HexEngine {
         }
         if startIdx >= 0 && results.count < maxResults {
             let len = bytes.count - startIdx
-            if len >= minLength, let s = String(bytes: bytes[startIdx..<bytes.count], encoding: .ascii) {
+            if len >= minLength {
+                let s = decodeASCII(bytes[startIdx..<bytes.count])
                 results.append(ExtractedStringEntry(
                     id: Int64(startIdx),
-                    offsetHex: String(format: "0x%08X", startIdx),
+                    offsetHex: "0x" + hexStr(startIdx, minWidth: 8),
                     text: s
                 ))
             }
@@ -114,7 +116,7 @@ public enum HexEngine {
     }
 
     public static func search(mapped: MappedFile, query: String, startOffset: Int64 = 0, maxScanBytes: Int64 = 32 * 1024 * 1024) -> Int64? {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = query.trimWS()
         guard !trimmed.isEmpty, mapped.fileSize > 0, startOffset >= 0, startOffset < mapped.fileSize else { return nil }
 
         let needle: Data

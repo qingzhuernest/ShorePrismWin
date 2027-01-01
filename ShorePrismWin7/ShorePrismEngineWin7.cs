@@ -108,7 +108,7 @@ namespace ShorePrismWin7
 
     public static class Win7Engine
     {
-        public const string AppVersion = "2.4.3";
+        public const string AppVersion = "2.5.0";
         public const string UpdateRepo = "qingzhuernest/ShorePrismWin";
 
         static Win7Engine()

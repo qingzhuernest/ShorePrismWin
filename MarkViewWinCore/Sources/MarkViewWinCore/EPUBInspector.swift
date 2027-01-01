@@ -1,7 +1,4 @@
-import Foundation
-#if canImport(FoundationXML)
-import FoundationXML
-#endif
+import FoundationEssentials
 
 public struct EPUBChapter: Identifiable, Sendable, Hashable, Codable {
     public let id: String
@@ -18,26 +15,57 @@ public struct EPUBBook: Sendable, Codable {
     public let chapters: [EPUBChapter]
 }
 
-/// Pure-Swift native EPUB 2/3 parser (container.xml -> content.opf -> spine -> XHTML chapters).
+/// Pure-Swift native EPUB 2/3 parser (container.xml -> content.opf -> spine -> XHTML chapters, zero libxml2 / zero ICU).
 public enum EPUBInspector {
     public static func parse(url: URL) -> EPUBBook? {
         guard let containerData = ArchiveInspector.extractZIPFile(named: "META-INF/container.xml", from: url) else {
             return nil
         }
-        let containerDel = ContainerXMLDelegate()
-        let cp = XMLParser(data: containerData)
-        cp.delegate = containerDel
-        _ = cp.parse()
 
-        guard let opfPath = containerDel.rootfilePath,
+        var rootfilePath: String?
+        let cp = MiniXMLParser(data: containerData)
+        cp.onStartElement = { name, attrs in
+            if name.lowercased().hasSuffix("rootfile"), let fullPath = attrs["full-path"] {
+                rootfilePath = fullPath
+            }
+        }
+        cp.parse()
+
+        guard let opfPath = rootfilePath,
               let opfData = ArchiveInspector.extractZIPFile(named: opfPath, from: url) else {
             return nil
         }
 
-        let opfDel = OPFXMLDelegate()
-        let op = XMLParser(data: opfData)
-        op.delegate = opfDel
-        _ = op.parse()
+        var bookTitle = ""
+        var bookAuthor = ""
+        var bookLang = ""
+        var manifest: [String: String] = [:]
+        var spineIdrefs: [String] = []
+        var currentText = ""
+
+        let op = MiniXMLParser(data: opfData)
+        op.onStartElement = { name, attrs in
+            let local = name.split(separator: ":").last.map(String.init)?.lowercased() ?? name.lowercased()
+            currentText = ""
+            if local == "item", let id = attrs["id"], let href = attrs["href"] {
+                manifest[id] = href
+            } else if local == "itemref", let idref = attrs["idref"] {
+                spineIdrefs.append(idref)
+            }
+        }
+        op.onCharacters = { s in currentText += s }
+        op.onEndElement = { name in
+            let local = name.split(separator: ":").last.map(String.init)?.lowercased() ?? name.lowercased()
+            let trimmed = currentText.trimWS()
+            guard !trimmed.isEmpty else { return }
+            switch local {
+            case "title": if bookTitle.isEmpty { bookTitle = trimmed }
+            case "creator": if bookAuthor.isEmpty { bookAuthor = trimmed }
+            case "language": if bookLang.isEmpty { bookLang = trimmed }
+            default: break
+            }
+        }
+        op.parse()
 
         let baseDir: String
         if let slash = opfPath.lastIndex(of: "/") {
@@ -47,16 +75,16 @@ public enum EPUBInspector {
         }
 
         var chapters: [EPUBChapter] = []
-        for (idx, idref) in opfDel.spineIdrefs.enumerated() {
-            guard let rawHref = opfDel.manifest[idref] else { continue }
-            let decodedHref = rawHref.removingPercentEncoding ?? rawHref
+        for (idx, idref) in spineIdrefs.enumerated() {
+            guard let rawHref = manifest[idref] else { continue }
+            let decodedHref = rawHref.percentDecode()
             let fullPath = baseDir + decodedHref
-            guard let htmlData = ArchiveInspector.extractZIPFile(named: fullPath, from: url),
-                  let html = String(data: htmlData, encoding: .utf8) ?? String(data: htmlData, encoding: .isoLatin1) else {
+            guard let htmlData = ArchiveInspector.extractZIPFile(named: fullPath, from: url) else {
                 continue
             }
+            let html = decodeUTF8OrLatin1(htmlData)
             let extracted = extractReadableChapter(html: html, fallbackTitle: L10n.s("第 \(idx + 1) 章", "Chapter \(idx + 1)"))
-            if !extracted.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if !extracted.body.trimWS().isEmpty {
                 chapters.append(EPUBChapter(
                     id: "\(idx)-\(idref)",
                     index: idx + 1,
@@ -69,30 +97,59 @@ public enum EPUBInspector {
 
         guard !chapters.isEmpty else { return nil }
         return EPUBBook(
-            title: opfDel.title.isEmpty ? url.deletingPathExtension().lastPathComponent : opfDel.title,
-            author: opfDel.author,
-            language: opfDel.language,
+            title: bookTitle.isEmpty ? url.deletingPathExtension().lastPathComponent : bookTitle,
+            author: bookAuthor,
+            language: bookLang,
             chapters: chapters
         )
     }
 
     public static func extractReadableChapter(html: String, fallbackTitle: String) -> (title: String, body: String) {
         var title = fallbackTitle
-        if let hMatch = firstRegexCapture(html, pattern: #"<h[1-3][^>]*>(.*?)</h[1-3]>"#) {
-            let cleaned = stripHTMLTags(hMatch).trimmingCharacters(in: .whitespacesAndNewlines)
-            if !cleaned.isEmpty { title = cleaned }
-        } else if let tMatch = firstRegexCapture(html, pattern: #"<title[^>]*>(.*?)</title>"#) {
-            let cleaned = stripHTMLTags(tMatch).trimmingCharacters(in: .whitespacesAndNewlines)
-            if !cleaned.isEmpty { title = cleaned }
+        for tag in ["h1", "h2", "h3", "title"] {
+            if let inner = extractFirstTagContent(html, tag: tag) {
+                let cleaned = MiniXMLParser.decodeEntities(stripHTMLTags(inner)).trimWS()
+                if !cleaned.isEmpty { title = cleaned; break }
+            }
         }
 
-        var s = html
-        s = replaceRegex(s, pattern: #"(?is)<(head|script|style)[^>]*>.*?</\1>"#, with: "")
-        s = replaceRegex(s, pattern: #"(?i)</(p|div|h[1-6]|li|blockquote|tr|section|article)>"#, with: "\n\n")
-        s = replaceRegex(s, pattern: #"(?i)<br\s*/?>"#, with: "\n")
-        s = stripHTMLTags(s)
-        s = decodeHTMLEntities(s)
-        let lines = s.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
+        var out = ""
+        let chars = Array(html)
+        let n = chars.count
+        var i = 0
+        var skipUntilTag: String? = nil
+
+        while i < n {
+            if chars[i] == "<" {
+                var j = i + 1
+                while j < n && chars[j] != ">" { j += 1 }
+                let rawTag = String(chars[(i + 1)..<min(j, n)]).trimWS()
+                let isClose = rawTag.hasPrefix("/")
+                let tagBody = isClose ? String(rawTag.dropFirst()).trimWS() : rawTag
+                let tagName = tagBody.split(whereSeparator: { $0.isWhitespace || $0 == "/" }).first.map { String($0).lowercased() } ?? ""
+
+                if let skip = skipUntilTag {
+                    if isClose && tagName == skip { skipUntilTag = nil }
+                } else {
+                    if !isClose && (tagName == "head" || tagName == "script" || tagName == "style") {
+                        skipUntilTag = tagName
+                    } else if tagName == "br" {
+                        out.append("\n")
+                    } else if isClose && ["p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li", "blockquote", "tr", "section", "article"].contains(tagName) {
+                        out.append("\n\n")
+                    }
+                }
+                i = min(j + 1, n)
+                continue
+            }
+            if skipUntilTag == nil {
+                out.append(chars[i])
+            }
+            i += 1
+        }
+
+        let decoded = MiniXMLParser.decodeEntities(out)
+        let lines = decoded.splitLines().map { $0.trimWS() }
         var outLines: [String] = []
         var blankRun = 0
         for line in lines {
@@ -108,89 +165,29 @@ public enum EPUBInspector {
     }
 
     public static func stripHTMLTags(_ input: String) -> String {
-        replaceRegex(input, pattern: #"<[^>]+>"#, with: "")
-    }
-
-    public static func decodeHTMLEntities(_ input: String) -> String {
-        var s = input
-        let map: [(String, String)] = [
-            ("&nbsp;", " "), ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"),
-            ("&quot;", "\""), ("&#39;", "'"), ("&apos;", "'"),
-            ("&mdash;", "—"), ("&ndash;", "–"), ("&hellip;", "…"),
-            ("&ldquo;", "“"), ("&rdquo;", "”"), ("&lsquo;", "‘"), ("&rsquo;", "’")
-        ]
-        for (k, v) in map {
-            s = s.replacingOccurrences(of: k, with: v)
+        var out = ""
+        var inTag = false
+        for ch in input {
+            if ch == "<" { inTag = true }
+            else if ch == ">" { inTag = false }
+            else if !inTag { out.append(ch) }
         }
-        if let rx = try? NSRegularExpression(pattern: #"&#(\d+);"#) {
-            let ns = s as NSString
-            let matches = rx.matches(in: s, range: NSRange(location: 0, length: ns.length)).reversed()
-            for m in matches {
-                if let code = UInt32(ns.substring(with: m.range(at: 1))),
-                   let scalar = UnicodeScalar(code) {
-                    s = (s as NSString).replacingCharacters(in: m.range, with: String(scalar))
-                }
-            }
-        }
-        return s
+        return out
     }
 
-    private static func firstRegexCapture(_ input: String, pattern: String) -> String? {
-        guard let rx = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive, .dotMatchesLineSeparators]) else {
-            return nil
-        }
-        let ns = input as NSString
-        guard let m = rx.firstMatch(in: input, range: NSRange(location: 0, length: ns.length)),
-              m.numberOfRanges > 1 else { return nil }
-        return ns.substring(with: m.range(at: 1))
-    }
-
-    private static func replaceRegex(_ input: String, pattern: String, with replacement: String) -> String {
-        guard let rx = try? NSRegularExpression(pattern: pattern, options: []) else { return input }
-        return rx.stringByReplacingMatches(in: input, range: NSRange(location: 0, length: (input as NSString).length), withTemplate: replacement)
-    }
-}
-
-private final class ContainerXMLDelegate: NSObject, XMLParserDelegate {
-    var rootfilePath: String?
-    func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName qName: String?, attributes attributeDict: [String: String] = [:]) {
-        if elementName.lowercased().hasSuffix("rootfile"), let fullPath = attributeDict["full-path"] {
-            rootfilePath = fullPath
-        }
-    }
-}
-
-private final class OPFXMLDelegate: NSObject, XMLParserDelegate {
-    var title: String = ""
-    var author: String = ""
-    var language: String = ""
-    var manifest: [String: String] = [:]
-    var spineIdrefs: [String] = []
-    private var currentText: String = ""
-
-    func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName qName: String?, attributes attributeDict: [String: String] = [:]) {
-        let local = elementName.split(separator: ":").last.map(String.init)?.lowercased() ?? elementName.lowercased()
-        currentText = ""
-        if local == "item", let id = attributeDict["id"], let href = attributeDict["href"] {
-            manifest[id] = href
-        } else if local == "itemref", let idref = attributeDict["idref"] {
-            spineIdrefs.append(idref)
-        }
-    }
-
-    func parser(_ parser: XMLParser, foundCharacters string: String) {
-        currentText += string
-    }
-
-    func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
-        let local = elementName.split(separator: ":").last.map(String.init)?.lowercased() ?? elementName.lowercased()
-        let trimmed = currentText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        switch local {
-        case "title": if title.isEmpty { title = trimmed }
-        case "creator": if author.isEmpty { author = trimmed }
-        case "language": if language.isEmpty { language = trimmed }
-        default: break
-        }
+    private static func extractFirstTagContent(_ html: String, tag: String) -> String? {
+        let lower = html.lowercased()
+        let openNeedle = "<\(tag)"
+        let closeNeedle = "</\(tag)>"
+        guard let openRange = lower.firstRange(of: openNeedle),
+              let gtIdx = lower[openRange.upperBound...].firstIndex(of: ">") else { return nil }
+        let afterGt = lower.index(after: gtIdx)
+        guard let closeRange = lower[afterGt...].firstRange(of: closeNeedle) else { return nil }
+        let startDist = lower.distance(from: lower.startIndex, to: afterGt)
+        let endDist = lower.distance(from: lower.startIndex, to: closeRange.lowerBound)
+        let sIdx = html.index(html.startIndex, offsetBy: min(startDist, html.count))
+        let eIdx = html.index(html.startIndex, offsetBy: min(endDist, html.count))
+        guard sIdx <= eIdx else { return nil }
+        return String(html[sIdx..<eIdx])
     }
 }

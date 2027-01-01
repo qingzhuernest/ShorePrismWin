@@ -1,4 +1,4 @@
-import Foundation
+import FoundationEssentials
 #if os(Windows)
 import WinSDK
 #endif
@@ -43,8 +43,7 @@ public enum L10n {
                 return locale.hasPrefix("zh")
             }
             #endif
-            let preferred = Locale.preferredLanguages.first?.lowercased() ?? "en"
-            return preferred.hasPrefix("zh")
+            return false
         }
     }
 
@@ -62,11 +61,11 @@ public enum L10n {
             idx += 1
         }
         if value >= 100 {
-            return String(format: "%.0f %@", value, units[idx])
+            return "\(fixedDecimal(value, places: 0)) \(units[idx])"
         } else if value >= 10 {
-            return String(format: "%.1f %@", value, units[idx])
+            return "\(fixedDecimal(value, places: 1)) \(units[idx])"
         } else {
-            return String(format: "%.2f %@", value, units[idx])
+            return "\(fixedDecimal(value, places: 2)) \(units[idx])"
         }
     }
 }
